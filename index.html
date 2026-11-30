@@ -114,14 +114,32 @@ textarea{min-height:72px;resize:vertical}
 .msel .opts label{display:flex;align-items:center;gap:10px;padding:10px;border-radius:6px;cursor:pointer;font-size:15px}
 .msel .opts label:hover{background:var(--surface-2)}
 .msel .opts input{width:18px;height:18px;accent-color:var(--accent)}
-.sysgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
-.sysbox{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.sysbox h3{margin:0;padding:8px 14px;font-size:15px;background:var(--surface-2);border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
-.sysbox .p{display:flex;align-items:center;gap:8px;padding:10px 14px;border:0;background:transparent;width:100%;text-align:left;cursor:pointer;color:inherit}
+.sysgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-items:start}
+.sysbox{--c:#7b8a95;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:var(--r);overflow:hidden}
+.sysbox h3{margin:0;padding:12px 14px;font-size:17px;display:flex;align-items:center;gap:10px;background:color-mix(in srgb,var(--c) 12%,var(--surface))}
+.sysbox h3 .ic{width:36px;height:36px;border-radius:10px;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c);display:flex;align-items:center;justify-content:center;flex:none}
+.sysbox h3 .ic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sysbox h3 .cnt{margin-left:auto;background:var(--c);color:#fff;border-radius:999px;padding:1px 10px;font-size:13px;font-family:var(--mono)}
+.sysbox .p{display:flex;align-items:center;gap:10px;padding:10px 14px;border:0;background:transparent;width:100%;text-align:left;cursor:pointer;color:inherit}
 .sysbox .p+.p{border-top:1px solid var(--line)}
-.sysbox .p:hover{background:var(--surface-2)}
-.sysbox .p b{font-size:16px}
-.sysbox .p a{margin-left:auto;color:var(--accent);text-decoration:none;font-size:13px;white-space:nowrap}
+.sysbox .p:hover{background:color-mix(in srgb,var(--c) 8%,var(--surface))}
+.sysbox .av{width:38px;height:38px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;color:#fff;background:var(--c)}
+.sysbox .who{min-width:0;flex:1}
+.sysbox .who .l1{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sysbox .who b{font-size:16px;white-space:nowrap}
+.sysbox .who .nt{font-size:12px;color:var(--ink-2);margin-top:1px}
+.sysbox .tt{font-size:12px;font-weight:700;border-radius:6px;padding:0 7px;white-space:nowrap;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);color:var(--c)}
+.sysbox .tt.hi{background:var(--c);border-color:var(--c);color:#fff}
+.sysbox .p a{color:var(--accent);text-decoration:none;font-size:13px;white-space:nowrap}
+.stiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.stile{--c:#888;border:1px solid var(--line);border-top:4px solid var(--c);background:var(--surface);border-radius:var(--r);padding:12px;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:6px;color:inherit;min-height:110px}
+.stile .ic{width:34px;height:34px;border-radius:8px;background:color-mix(in srgb,var(--c) 20%,transparent);color:var(--c);display:flex;align-items:center;justify-content:center}
+.stile .ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.stile b{font-size:17px}.stile small{font-size:12px;color:var(--ink-2);font-family:var(--mono)}
+.stile:hover{border-color:var(--c)}
+.stile.on{background:color-mix(in srgb,var(--c) 18%,var(--surface));border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
+.stiles.dim .stile:not(.on){opacity:.55}
+.fchips button i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:middle}
 .fchips{display:flex;gap:6px;flex-wrap:wrap}
 .fchips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;cursor:pointer;font-size:14px}
 .fchips button.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
@@ -806,21 +824,39 @@ $('#matForm').addEventListener('submit',async e=>{if(!e.submitter||e.submitter.v
 $('#matDel').onclick=async()=>{if(!editMat||!confirm('刪除此品項？'))return;$('#matDlg').close('cancel');await removeDoc('materials',editMat.id);go('mat')};
 
 /* ----- 工程人員 ----- */
-const TITLES=['經理','副理','主任','副主任','工程師','組長','領班','班長','管理員','助理'],SYSTEMS=['電氣','弱電','消防','空調','給排水'];
-let staffSys=LS.get('staffSys')||'';
+const TITLES=['經理','副理','主任','副主任','工程師','組長','領班','班長','管理員','助理'],SYSTEMS=['電氣','空調','給排水','弱電','消防'];
+let staffSys=LS.get('staffSys')||'',staffTitle=LS.get('staffTitle')||'';
+const SYS_C={'電氣':'#e3a22c','空調':'#2fb3c8','給排水':'#5f8de8','弱電':'#9b7be6','消防':'#ec6b62'},OTHER_TILE='#e46aa3';
+const OTHER_C=['#2fa36b','#d9661f','#c2569b','#6b8a9c','#a0782c','#4f9d9d'];
+const SYS_IC={'電氣':'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>','弱電':'<path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19.5" r="1"/>',
+  '消防':'<path d="M12 22c4 0 7-2.7 7-6.8 0-3.8-2.7-6.2-4.4-8.7-.4 2.1-1.5 3.3-2.6 3.8C12.4 7 11 4.3 8.5 2 8.8 6 5 8.6 5 13.9 5 18.6 8 22 12 22z"/>',
+  '空調':'<path d="M12 2v20M4.9 6l14.2 12M19.1 6L4.9 18M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/>','給排水':'<path d="M12 2.5S5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5z"/>'};
+const MORE_IC='<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>';
+const OTHER_IC='<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>';
 const tRank=t=>{const i=TITLES.indexOf(t);return i<0?99:i};
 const staffOf=()=>S.staff.filter(x=>!x.proj||x.proj===curProj).sort((a,b)=>tRank(a.title)-tRank(b.title)||(a.name||'').localeCompare(b.name||'','zh-Hant'));
 function viewStaff(){
   setTop('工程人員',proj(curProj).name,'');
-  const all=staffOf(),groups=[...SYSTEMS,''].filter(g=>!staffSys||g===staffSys);
-  const row=x=>`<button class="p" data-staff="${x.id}">${x.title?`<span class="chip na">${esc(x.title)}</span>`:''}<b>${esc(x.name)}</b>${x.title?'':''}${x.note&&(x.systems||[]).length?`<span class="muted">${esc(x.note)}</span>`:''}${x.proj?`<span class="muted">${esc(proj(x.proj).short)}</span>`:''}${x.phone?`<a href="tel:${esc(x.phone.replace(/[^\d+]/g,''))}" data-tel>📞 撥打</a>`:''}</button>`;
-  const box=(name,l)=>`<div class="sysbox"><h3><span>（${esc(name)}）</span><span class="muted num">${l.length} 人</span></h3>${l.map(row).join('')||'<div class="muted" style="padding:10px 14px">尚無人員</div>'}</div>`;
+  const everyone=staffOf(),all=everyone.filter(x=>!staffTitle||(staffTitle==='（未填）'?!x.title:x.title===staffTitle)),groups=[...SYSTEMS,''].filter(g=>!staffSys||g===(staffSys==='其他'?'':staffSys));
+  const row=x=>`<button class="p" data-staff="${x.id}"><span class="av">${esc((x.name||'?').slice(0,1))}</span><span class="who"><span class="l1"><b>${esc(x.name)}</b>${x.title?`<span class="tt ${tRank(x.title)<4?'hi':''}">${esc(x.title)}</span>`:''}${x.proj?`<span class="muted" style="font-size:12px">${esc(proj(x.proj).short)}</span>`:''}</span>${x.note?`<span class="nt">${esc(x.note)}</span>`:''}</span>${x.phone?`<a href="tel:${esc(x.phone.replace(/[^\d+]/g,''))}" data-tel>📞</a>`:''}</button>`;
+  let oi=0;
+  const box=(name,l,c,ic)=>`<div class="sysbox" style="--c:${c}"><h3><span class="ic"><svg viewBox="0 0 24 24">${ic}</svg></span>${esc(name)}<span class="cnt">${l.length} 人</span></h3>${l.map(row).join('')||'<div class="muted" style="padding:10px 14px">尚無人員</div>'}</div>`;
   const boxes=groups.map(g=>{const l=all.filter(x=>g?(x.systems||[]).includes(g):!(x.systems||[]).length);
-    if(!g){const by={};for(const x of l)(by[x.note||'未分類']??=[]).push(x);return Object.entries(by).map(([k,v])=>box(k,v)).join('')}
-    if(!l.length&&!staffSys)return '';return `<div class="sysbox"><h3><span>（${g}）</span><span class="muted num">${l.length} 人</span></h3>${l.map(row).join('')||'<div class="muted" style="padding:10px 14px">尚無人員</div>'}</div>`}).join('');
+    if(!g){const by={};for(const x of l)(by[x.note||'未分類']??=[]).push(x);return Object.entries(by).map(([k,v])=>box(k,v,OTHER_C[oi++%OTHER_C.length],OTHER_IC)).join('')}
+    if(!l.length&&!staffSys)return '';return box(g,l,SYS_C[g],SYS_IC[g])}).join('');
   $('#app').innerHTML=`${Cloud.on&&Cloud.staffDenied?'<div class="notice">⚠ 雲端規則尚未開放「工程人員」，請管理者把最新的 firestore.rules 貼到 Firebase，名單才會同步給所有人</div>':''}
-    <section><p class="label">依系統篩選</p><div class="fchips"><button class="${!staffSys?'on':''}" data-sys="">全部 <span class="num">${all.length}</span></button>${SYSTEMS.map(g=>`<button class="${staffSys===g?'on':''}" data-sys="${g}">${g} <span class="num">${all.filter(x=>(x.systems||[]).includes(g)).length}</span></button>`).join('')}</div></section>
-    <section><p class="label">人員名單（${all.length}）</p>${boxes?`<div class="sysgrid">${boxes}</div>`:`<div class="empty">還沒有工程人員。${isAdmin()?'按下方「新增人員」開始建立。':''}</div>`}</section>`;
+    <section class="row" style="gap:10px">
+      <label class="field grow" style="min-width:130px"><span>系統</span><select id="fSys"><option value="">全部系統</option>${[...SYSTEMS,'其他'].map(g=>`<option ${staffSys===g?'selected':''}>${g}</option>`).join('')}</select></label>
+      <label class="field grow" style="min-width:130px"><span>職位</span><select id="fTitle"><option value="">全部職位</option>${[...TITLES,'（未填）'].filter(t=>everyone.some(x=>t==='（未填）'?!x.title:x.title===t)).map(t=>`<option ${staffTitle===t?'selected':''}>${t}</option>`).join('')}</select></label>
+      ${staffSys||staffTitle?'<button class="btn small" id="fClear" style="align-self:flex-end;min-height:42px">清除篩選</button>':''}
+    </section>
+    <section><p class="label">工程人員 · 依系統${staffSys?'（再點一次顯示全部）':''}</p><div class="stiles ${staffSys?'dim':''}">${[...SYSTEMS,'其他'].map(g=>{const l=g==='其他'?all.filter(x=>!(x.systems||[]).length):all.filter(x=>(x.systems||[]).includes(g));
+      const sub=g==='其他'?[...new Set(l.map(x=>x.note).filter(Boolean))].slice(0,3).join('/'):'';
+      return `<button class="stile ${staffSys===g?'on':''}" data-sys="${staffSys===g?'':g}" style="--c:${SYS_C[g]||OTHER_TILE}"><span class="ic"><svg viewBox="0 0 24 24">${SYS_IC[g]||MORE_IC}</svg></span><b>${g}</b>${sub?`<small style="font-family:var(--font)">${esc(sub)}</small>`:''}<small>${l.length} 人</small></button>`}).join('')}</div></section>
+    <section><p class="label">人員名單（${all.filter(x=>!staffSys||(staffSys==='其他'?!(x.systems||[]).length:(x.systems||[]).includes(staffSys))).length}）</p>${boxes?`<div class="sysgrid">${boxes}</div>`:`<div class="empty">${everyone.length?'沒有符合篩選條件的人員':`還沒有工程人員。${isAdmin()?'按下方「新增人員」開始建立。':''}`}</div>`}</section>`;
+  $('#fSys').onchange=e=>{staffSys=e.target.value;LS.set('staffSys',staffSys);render()};
+  $('#fTitle').onchange=e=>{staffTitle=e.target.value;LS.set('staffTitle',staffTitle);render()};
+  if($('#fClear'))$('#fClear').onclick=()=>{staffSys=staffTitle='';LS.set('staffSys','');LS.set('staffTitle','');render()};
   setBar(isAdmin()?'<span class="grow">可依職稱、系統分類</span><button class="btn primary" id="addStaff">＋ 新增人員</button>':'');
   if($('#addStaff'))$('#addStaff').onclick=()=>openStaff(null);
 }
