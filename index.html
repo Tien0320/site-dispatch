@@ -8,6 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
+<script>try{const t=localStorage.getItem('theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 /* 版面沿用「現場施工查驗」：手機單欄、電腦置中最寬 880px，自動深淺色 */
 :root{
@@ -18,11 +19,17 @@
   --font:"Microsoft JhengHei","PingFang TC","Noto Sans TC","Heiti TC",system-ui,sans-serif;
   --mono:ui-monospace,"Cascadia Mono",Consolas,monospace; --r:10px;
 }
-@media (prefers-color-scheme: dark){:root{
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){
   --bg:#1c2932; --surface:#26353f; --surface-2:#2f404b; --line:#435867;
   --ink:#f3f7f9; --ink-2:#bccbd4; --brand:#2f5a76; --accent:#f08a46;
   --ok:#5cc28d; --ok-bg:#163527; --ng:#f07a72; --ng-bg:#3a1d1b; --na:#9aa6ae; --na-bg:#25313a;
   --warn:#e8b14c; --warn-bg:#3a2e14; color-scheme:dark}}
+:root[data-theme=dark]{
+  --bg:#1c2932; --surface:#26353f; --surface-2:#2f404b; --line:#435867;
+  --ink:#f3f7f9; --ink-2:#bccbd4; --brand:#2f5a76; --accent:#f08a46;
+  --ok:#5cc28d; --ok-bg:#163527; --ng:#f07a72; --ng-bg:#3a1d1b; --na:#9aa6ae; --na-bg:#25313a;
+  --warn:#e8b14c; --warn-bg:#3a2e14; color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.55;-webkit-tap-highlight-color:transparent}
@@ -34,6 +41,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .topbar h1{font-size:20px;margin:0;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .topbar .sub{display:block;font-size:13px;font-weight:400;opacity:.75;overflow:hidden;text-overflow:ellipsis}
 .iconbtn{background:rgba(255,255,255,.12);border:0;color:inherit;border-radius:8px;min-width:40px;height:40px;padding:0 12px;cursor:pointer;font-size:14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.bkbtn{flex-direction:column;gap:0;line-height:1.15;padding:0 10px}.bkbtn small{font-size:10px;opacity:.8}
 .iconbtn:hover{background:rgba(255,255,255,.2)}
 .cloudchip .dot{width:9px;height:9px;border-radius:50%;background:#9aa6ae;flex:none}
 .cloudchip[data-s=synced] .dot{background:#4cd18a}
@@ -200,7 +208,8 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
   <button class="iconbtn" id="backBtn" hidden aria-label="返回">‹ 返回</button>
   <h1 id="title">現場派工<span class="sub" id="subtitle"></span></h1>
   <button class="iconbtn cloudchip" id="cloudBtn" hidden><span class="dot"></span><span id="cloudTxt"></span></button>
-  <button class="iconbtn" id="setBtn" aria-label="設定">⚙ 設定</button>
+  <button class="iconbtn bkbtn" id="bkBtn" aria-label="備份"><b>備份</b><small class="num" id="bkTime">尚未備份</small></button>
+  <button class="iconbtn" id="setBtn" aria-label="設定">⚙</button>
 </div></header>
 <main id="app"></main>
 <div class="savebar" id="savebar" hidden><div class="savebar-in" id="savebarIn"></div></div>
@@ -286,6 +295,15 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
 <dialog id="viewDlg"><img id="viewImg" alt=""><div class="acts"><button class="btn small" type="button" id="viewClose">關閉</button></div></dialog>
 
 <!-- 設定 -->
+<dialog id="bkDlg"><div class="dlg">
+  <h2>雲端同步與備份</h2>
+  <div class="box" id="bkCloud"></div>
+  <div><b style="font-size:14px">備份檔</b><p class="muted" style="margin:4px 0 10px">一鍵把所有資料（含照片）存成一個檔案，可在裝置間轉移。匯入會合併資料，相同紀錄以較新的為準。</p>
+    <div class="row"><button class="btn primary" type="button" id="bkExport">匯出備份檔</button><label class="btn" for="bkIn">匯入備份檔</label><input type="file" id="bkIn" accept=".json,application/json" hidden></div></div>
+  <label class="row"><b style="font-size:14px">外觀</b><select id="themeSel" style="width:auto"><option value="">跟隨手機設定</option><option value="light">淺色</option><option value="dark">深色</option></select></label>
+  <div class="muted num" id="bkStore"></div>
+  <div class="acts"><button class="btn" type="button" id="bkClose">關閉</button></div>
+</div></dialog>
 <dialog id="setDlg"><div class="dlg">
   <h2>設定</h2>
   <label class="field"><span>我的名字（回報時顯示）</span><input type="text" id="myName" placeholder="例：王小明"></label>
@@ -936,6 +954,33 @@ document.addEventListener('click',async e=>{
 async function askNoti(){if(!('Notification' in window))return toast('此瀏覽器不支援通知');const r=await Notification.requestPermission();toast(r==='granted'?'已開啟通知':'通知未開啟，可到瀏覽器設定允許');if(r==='granted')notify('現場派工','通知已開啟，排程發布時會提醒您','dp-test');render();if($('#setDlg').open)renderSettings()}
 
 /* ----- 設定 ----- */
+/* ----- 一鍵備份與外觀 ----- */
+const showBkTime=()=>{const t=+LS.get('lastBackup');$('#bkTime').textContent=t?fmtTs(t).slice(5,16):'尚未備份'};
+async function openBk(){
+  const pend=COLS.reduce((n,k)=>n+S[k].filter(x=>x._pending).length,0);
+  $('#bkCloud').innerHTML=Cloud.on?`<b>雲端同步：${esc(CLOUD_TXT[Cloud.state]||'')}${pend?`（${pend} 筆待上傳）`:'，資料都已上傳'}</b><div class="muted">登入帳號：${esc(Cloud.user&&Cloud.user.email||'')}</div>`
+    :`<b>雲端同步：未登入</b><div class="muted">目前資料只在這台裝置，建議定期匯出備份檔，或到「設定」登入雲端。</div>`;
+  $('#themeSel').value=LS.get('theme')||'';
+  try{const e=await navigator.storage.estimate();$('#bkStore').textContent=`已使用約 ${(e.usage/1048576).toFixed(1)} MB／可用約 ${Math.round((e.quota-e.usage)/1048576)} MB`}catch(e){$('#bkStore').textContent=''}
+  $('#bkDlg').showModal()}
+$('#bkBtn').onclick=openBk;$('#bkClose').onclick=()=>$('#bkDlg').close();
+$('#themeSel').onchange=e=>{const v=e.target.value;LS.set('theme',v);if(v)document.documentElement.dataset.theme=v;else delete document.documentElement.dataset.theme};
+$('#bkExport').onclick=async()=>{const b=$('#bkExport');b.disabled=true;b.textContent='打包中…';
+  try{const data={app:'site-dispatch',ver:1,at:Date.now()};for(const c of COLS)data[c]=S[c].map(({_pending,...x})=>x);data.photos=await IDB.all('photos');
+    const blob=new Blob([JSON.stringify(data)],{type:'application/json'}),a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);a.download=`現場派工備份_${fmtTs(data.at).replace(/[\/: ]/g,'').slice(0,12)}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    LS.set('lastBackup',data.at);showBkTime();toast(`已匯出（${(blob.size/1048576).toFixed(1)} MB）`)}
+  catch(e){alert('匯出失敗：'+(e.message||e))}finally{b.disabled=false;b.textContent='匯出備份檔'}};
+$('#bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  let d;try{d=JSON.parse(await f.text())}catch(err){return alert('檔案無法讀取，請確認是現場派工的備份檔')}
+  if(d.app!=='site-dispatch')return alert('這不是現場派工的備份檔');
+  if(!confirm(`匯入 ${fmtTs(d.at)} 的備份？\n會與目前資料合併，相同紀錄以較新的為準。`))return;
+  let n=0;const ts=x=>x.updated||x.at||x.created||0;
+  for(const c of COLS)for(const v of d[c]||[]){const cur=S[c].find(x=>x.id===v.id);if(cur&&ts(cur)>=ts(v))continue;
+    if(APPEND_ONLY.has(c)||!Cloud.on){const i=S[c].findIndex(x=>x.id===v.id);if(i>=0)S[c][i]=v;else S[c].push(v);await IDB.put(c,v)}else await save(c,v);n++}
+  for(const ph of d.photos||[])if(ph&&ph.id&&!(await IDB.get('photos',ph.id))){await IDB.put('photos',ph);photoCache.set(ph.id,ph.data)}
+  toast(`已匯入 ${n} 筆`);render()};
+showBkTime();
 $('#setBtn').onclick=()=>{renderSettings();$('#setDlg').showModal()};
 $('#cloudBtn').onclick=()=>{renderSettings();$('#setDlg').showModal()};
 $('#setClose').onclick=()=>{LS.set('myName',$('#myName').value.trim());$('#setDlg').close();render()};
