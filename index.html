@@ -139,6 +139,18 @@ textarea{min-height:72px;resize:vertical}
 .stile:hover{border-color:var(--c)}
 .stile.on{background:color-mix(in srgb,var(--c) 18%,var(--surface));border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
 .stiles.dim .stile:not(.on){opacity:.55}
+.csel{position:relative}
+.csel .cbtn{width:100%;min-height:44px;border:1px solid var(--line);border-left:4px solid var(--c);background:var(--surface);border-radius:8px;padding:6px 34px 6px 8px;display:flex;align-items:center;gap:8px;cursor:pointer;position:relative;text-align:left}
+.csel .cbtn::after{content:"";position:absolute;right:13px;top:50%;width:8px;height:8px;border-right:2px solid var(--ink-2);border-bottom:2px solid var(--ink-2);transform:translateY(-70%) rotate(45deg)}
+.csel .ci{width:28px;height:28px;border-radius:7px;flex:none;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c)}
+.csel .ci svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.csel .ct{flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csel .cn{font-size:12px;color:var(--ink-2)}
+.csel .clist{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:4;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.3);padding:4px;max-height:60vh;overflow:auto}
+.csel .clist button{width:100%;display:flex;align-items:center;gap:10px;padding:8px;border:0;background:transparent;border-radius:7px;cursor:pointer;text-align:left}
+.csel .clist button:hover{background:var(--surface-2)}
+.csel .clist button.on{background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+.csel .clist button.on .ct{font-weight:700}
 .fchips button i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:6px;vertical-align:middle}
 .fchips{display:flex;gap:6px;flex-wrap:wrap}
 .fchips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;cursor:pointer;font-size:14px}
@@ -833,6 +845,13 @@ const SYS_IC={'電氣':'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>','弱電':'<path 
   '空調':'<path d="M12 2v20M4.9 6l14.2 12M19.1 6L4.9 18M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/>','給排水':'<path d="M12 2.5S5.5 10 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10 12 2.5 12 2.5z"/>'};
 const MORE_IC='<circle cx="6" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18" cy="12" r="1.3"/>';
 const OTHER_IC='<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>';
+const ALL_IC='<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>';
+const BADGE_IC='<circle cx="12" cy="8" r="4"/><path d="M8.5 11.5L7 21l5-3 5 3-1.5-9.5"/>';
+const TITLE_C=['#d9661f','#e3a22c','#2fa36b','#22aecb','#5f8de8','#9b7be6','#c2569b','#ec6b62','#6b8a9c','#a0782c'];
+/* 自訂下拉選單（可顯示顏色與圖示） */
+function csel(id,val,opts){const cur=opts.find(o=>o.v===val)||opts[0];
+  const item=o=>`<span class="ci" style="--c:${o.c}"><svg viewBox="0 0 24 24">${o.ic}</svg></span><span class="ct">${esc(o.t)}</span><span class="cn num">${o.n}</span>`;
+  return `<div class="csel" id="${id}"><button type="button" class="cbtn" aria-haspopup="listbox" aria-expanded="false" style="--c:${cur.c}">${item(cur)}</button><div class="clist" role="listbox" hidden>${opts.map(o=>`<button type="button" role="option" data-csel="${id}" data-v="${esc(o.v)}" class="${o.v===val?'on':''}">${item(o)}</button>`).join('')}</div></div>`}
 const tRank=t=>{const i=TITLES.indexOf(t);return i<0?99:i};
 const staffOf=()=>S.staff.filter(x=>!x.proj||x.proj===curProj).sort((a,b)=>tRank(a.title)-tRank(b.title)||(a.name||'').localeCompare(b.name||'','zh-Hant'));
 function viewStaff(){
@@ -846,13 +865,10 @@ function viewStaff(){
     if(!l.length&&!staffSys)return '';return box(g,l,SYS_C[g],SYS_IC[g])}).join('');
   $('#app').innerHTML=`${Cloud.on&&Cloud.staffDenied?'<div class="notice">⚠ 雲端規則尚未開放「工程人員」，請管理者把最新的 firestore.rules 貼到 Firebase，名單才會同步給所有人</div>':''}
     <section class="row" style="gap:10px">
-      <label class="field grow" style="min-width:130px"><span>系統</span><select id="fSys"><option value="">全部系統</option>${[...SYSTEMS,'其他'].map(g=>`<option ${staffSys===g?'selected':''}>${g}</option>`).join('')}</select></label>
-      <label class="field grow" style="min-width:130px"><span>職位</span><select id="fTitle"><option value="">全部職位</option>${[...TITLES,'（未填）'].filter(t=>everyone.some(x=>t==='（未填）'?!x.title:x.title===t)).map(t=>`<option ${staffTitle===t?'selected':''}>${t}</option>`).join('')}</select></label>
-      ${staffSys||staffTitle?'<button class="btn small" id="fClear" style="align-self:flex-end;min-height:42px">清除篩選</button>':''}
+      <div class="field grow" style="min-width:140px"><span>系統</span>${csel('fSys',staffSys,[{v:'',t:'全部系統',c:'#7b8a95',ic:ALL_IC,n:everyone.length},...[...SYSTEMS,'其他'].map(g=>({v:g,t:g,c:SYS_C[g]||OTHER_TILE,ic:SYS_IC[g]||MORE_IC,n:g==='其他'?everyone.filter(x=>!(x.systems||[]).length).length:everyone.filter(x=>(x.systems||[]).includes(g)).length}))])}</div>
+      <div class="field grow" style="min-width:140px"><span>職位</span>${csel('fTitle',staffTitle,[{v:'',t:'全部職位',c:'#7b8a95',ic:ALL_IC,n:everyone.length},...[...TITLES,'（未填）'].map((t,k)=>({v:t,t,c:TITLE_C[k]||'#7b8a95',ic:t==='（未填）'?MORE_IC:BADGE_IC,n:everyone.filter(x=>t==='（未填）'?!x.title:x.title===t).length})).filter(o=>o.n)])}</div>
     </section>
-    <section><p class="label">人員名單（${all.filter(x=>!staffSys||(staffSys==='其他'?!(x.systems||[]).length:(x.systems||[]).includes(staffSys))).length}）</p>${boxes?`<div class="sysgrid">${boxes}</div>`:`<div class="empty">${everyone.length?'沒有符合篩選條件的人員':`還沒有工程人員。${isAdmin()?'按下方「新增人員」開始建立。':''}`}</div>`}</section>`;
-  $('#fSys').onchange=e=>{staffSys=e.target.value;LS.set('staffSys',staffSys);render()};
-  $('#fTitle').onchange=e=>{staffTitle=e.target.value;LS.set('staffTitle',staffTitle);render()};
+    <section><div class="lhead"><p class="label">人員名單（${all.filter(x=>!staffSys||(staffSys==='其他'?!(x.systems||[]).length:(x.systems||[]).includes(staffSys))).length}）</p>${staffSys||staffTitle?'<button class="btn small" id="fClear">✕ 清除篩選</button>':''}</div>${boxes?`<div class="sysgrid">${boxes}</div>`:`<div class="empty">${everyone.length?'沒有符合篩選條件的人員':`還沒有工程人員。${isAdmin()?'按下方「新增人員」開始建立。':''}`}</div>`}</section>`;
   if($('#fClear'))$('#fClear').onclick=()=>{staffSys=staffTitle='';LS.set('staffSys','');LS.set('staffTitle','');render()};
   setBar(isAdmin()?'<span class="grow">可依職稱、系統分類</span><button class="btn primary" id="addStaff">＋ 新增人員</button>':'');
   if($('#addStaff'))$('#addStaff').onclick=()=>openStaff(null);
@@ -868,7 +884,7 @@ function openStaff(x){if(!isAdmin())return;editStaff=x;const f=$('#staffForm');$
   f.title.innerHTML='<option value="">（未填）</option>'+TITLES.map(t=>`<option>${t}</option>`).join('');
   f.proj.innerHTML='<option value="">全部標案</option>'+projects().map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
   for(const k of ['name','title','phone','note'])f[k].value=x?(x[k]??''):'';f.proj.value=x?(x.proj||''):curProj;
-  staffPick=x?[...(x.systems||[])]:(staffSys?[staffSys]:[]);drawSysSel();$('#sysOpts').hidden=true;
+  staffPick=x?[...(x.systems||[])]:(SYSTEMS.includes(staffSys)?[staffSys]:[]);drawSysSel();$('#sysOpts').hidden=true;
   $('#staffDel').hidden=!x;$('#staffDlg').showModal()}
 $('#staffForm').addEventListener('submit',async e=>{if(!e.submitter||e.submitter.value!=='ok')return;const f=$('#staffForm');
   const x=editStaff||{id:uid(),created:Date.now()};
@@ -978,6 +994,9 @@ document.addEventListener('click',async e=>{
   const g=e.target.closest('[data-go]');if(g&&!e.target.closest('dialog')){go(g.dataset.go);return}
   const tb=e.target.closest('[data-tab]');if(tb){if(location.hash.slice(1)===tb.dataset.tab)render();else go(tb.dataset.tab);return}
   if(e.target.closest('[data-tel]'))return;
+  const co=e.target.closest('[data-csel]');if(co){const v=co.dataset.v;if(co.dataset.csel==='fSys'){staffSys=v;LS.set('staffSys',v)}else{staffTitle=v;LS.set('staffTitle',v)}render();return}
+  const cb=e.target.closest('.csel .cbtn');document.querySelectorAll('.csel .clist').forEach(l=>{if(!cb||l.parentNode!==cb.parentNode){l.hidden=true;l.previousElementSibling.setAttribute('aria-expanded','false')}});
+  if(cb){const l=cb.nextElementSibling;l.hidden=!l.hidden;cb.setAttribute('aria-expanded',String(!l.hidden));return}
   const sy=e.target.closest('[data-sys]');if(sy){staffSys=sy.dataset.sys;LS.set('staffSys',staffSys);render();return}
   const sf=e.target.closest('[data-staff]');if(sf){openStaff(S.staff.find(x=>x.id===sf.dataset.staff));return}
   const c=e.target.closest('[data-cat]');if(c){curCat=c.dataset.cat;LS.set('curCat',curCat);render();return}
