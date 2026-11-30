@@ -104,6 +104,36 @@ textarea{min-height:72px;resize:vertical}
 .big b{font-size:28px;line-height:1.2}
 .big span{font-size:14px;color:var(--ink-2)}
 .dsplit{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}.dsplit i{font-style:normal;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px}.dsplit .ng{background:var(--warn-bg);color:var(--warn)}.dsplit .ok{background:var(--ok-bg);color:var(--ok)}
+.msum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.msum>div{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 6px;text-align:center}
+.msum b{display:block;font-size:22px;line-height:1.2}.msum span{font-size:12px;color:var(--ink-2)}
+.msum em{display:block;font-style:normal;font-size:11px;color:var(--ng);font-weight:700}
+.msum .ok b{color:var(--ok)}.msum .ng b{color:var(--warn)}
+.syssum{display:flex;flex-wrap:wrap;gap:6px}
+.syssum span{font-size:13px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 10px;display:inline-flex;align-items:center;gap:5px}
+.syssum i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.cal{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px;overflow:hidden}
+.cw,.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cw span{text-align:center;font-size:12px;color:var(--ink-2);font-weight:700;padding:2px 0 6px}
+.cw span:first-child,.cw span:last-child{color:var(--ng)}
+.cd{min-height:68px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:4px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer;color:inherit;position:relative;border-top-width:4px}
+.cd.empty{background:transparent;border:0;cursor:default}
+.cd .dn{font-size:13px;font-weight:700;align-self:flex-start;line-height:1.1}
+.cd.we .dn{color:var(--ng)}
+.cd .cnt{font-size:17px;font-weight:700;line-height:1.1}.cd .cnt small{font-size:10px;font-weight:400;margin-left:1px}
+.cd .dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}.cd .dots i{width:7px;height:7px;border-radius:50%}
+.cd .pg{font-size:10px;color:var(--ink-2)}
+.cd.ok{border-top-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--surface))}
+.cd.now{border-top-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+.cd.plan{border-top-color:#5f8de8;background:color-mix(in srgb,#5f8de8 12%,var(--surface))}
+.cd.ng{border-top-color:var(--ng);background:color-mix(in srgb,var(--ng) 14%,var(--surface))}
+.cd.draft{border-top-color:var(--na);border-style:dashed;border-top-style:solid}
+.cd.today .dn{background:var(--accent);color:#fff;border-radius:999px;padding:0 6px}
+.cd.sel{outline:2px solid var(--ink);outline-offset:1px}
+.clegend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--ink-2)}
+.clegend span::before{content:"";display:inline-block;width:12px;height:4px;border-radius:2px;margin-right:4px;vertical-align:middle;background:var(--na)}
+.clegend .ok::before{background:var(--ok)}.clegend .now::before{background:var(--accent)}.clegend .plan::before{background:#5f8de8}.clegend .ng::before{background:var(--ng)}
+@media (max-width:420px){.cd{min-height:58px;padding:3px 2px}.cd .cnt{font-size:15px}.msum b{font-size:19px}}
 .big:hover{border-color:var(--ink-2)}
 @media (max-width:520px){.cseg button{gap:8px;padding:14px 6px}.cseg button .em{font-size:32px}.cseg button b{font-size:18px}.big b{font-size:24px}.ppanel{padding:12px}}
 /* 工程人員 */
@@ -562,11 +592,11 @@ const TAB_IC={
   mat:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
   staff:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.2c3 .2 5 2.4 5 5.3"/>'};
 function drawTabs(r,a){
-  const cur=r===''?'home':r==='day'?(a===tomorrow()?'tmr':a===today()?'today':''):['mat','matitem','deliv'].includes(r)?'mat':r==='staff'?'staff':r==='task'||r==='report'?'today':'';
+  const cur=r===''?'home':r==='cal'?'tmr':r==='day'?(a===today()?'today':'tmr'):['mat','matitem','deliv'].includes(r)?'mat':r==='staff'?'staff':r==='task'||r==='report'?'today':'';
   const td=tasksOf(curProj,today()).filter(t=>t.published);
   const noRep=td.filter(t=>progOf(t.id)<100&&!reportsOf(t.id).some(x=>ymd(new Date(x.at))===today())).length;
   const tm=tasksOf(curProj,tomorrow()),dr=tm.filter(t=>!t.published).length;
-  const tabs=[['home','首頁','',0],['today','今日派工','day/'+today(),noRep],['tmr','明日排程','day/'+tomorrow(),isAdmin()?dr:0],['mat','材料進場','mat',0],['staff','工程人員','staff',0]];
+  const tabs=[['home','首頁','',0],['today','今日派工','day/'+today(),noRep],['tmr','總排程表','cal/'+today().slice(0,7),isAdmin()?dr:0],['mat','材料進場','mat',0],['staff','工程人員','staff',0]];
   $('#tabbarIn').innerHTML=tabs.map(([k,n,h,b])=>`<button class="${cur===k?'on':''}" data-tab="${h}" ${cur===k?'aria-current="page"':''}><svg viewBox="0 0 24 24">${TAB_IC[k]}</svg>${n}${b?`<span class="badge">${b}</span>`:''}</button>`).join('');
 }
 function render(){
@@ -575,6 +605,7 @@ function render(){
   if(r!=='report')clearInterval(render.clk);
   drawTabs(r,a);
   if(r==='day')return viewDay(a||today());
+  if(r==='cal')return viewCal(a||today().slice(0,7));
   if(r==='task')return viewTask(a);
   if(r==='report')return viewReport(a);
   if(r==='mat')return viewMat();
@@ -618,7 +649,7 @@ function viewHome(){
       <button class="big" data-go="mat"><b>品項清單</b><span class="num">${mats.length} 品項 · ${delivsOf(curProj).length} 筆進場</span></button>
     </div></section>`:`<section><p class="label">派工排程 · 依日期</p><div class="bigs">
       <button class="big" data-go="day/${today()}"><b>今日派工</b><span class="num">${dLabel(today()).replace(/（.*?）$/,'')}<br><span class="dsplit"><i class="ng">未完成 ${td.length-doneToday}</i><i class="ok">已完成 ${doneToday}</i></span></span></button>
-      <button class="big" data-go="day/${tomorrow()}"><b>明日排程</b><span class="num">${dLabel(tomorrow()).replace(/（.*?）$/,'')}<br>${isAdmin()?`${tmPub} 已發布 · ${tmDraft} 草稿`:`${tmPub} 項`}</span></button>
+      <button class="big" data-go="cal/${today().slice(0,7)}"><b>總排程表</b><span class="num">${today().slice(0,4)}/${+today().slice(5,7)} 月<br>本月 ${monthTasks(curProj,today().slice(0,7)).length} 項 · 明日 ${tmPub} 項</span></button>
     </div></section>`}
     ${curCat==='task'&&td.length?(()=>{const undone=td.filter(t=>progOf(t.id)<100),done=td.filter(t=>progOf(t.id)>=100);
       return `<section><p class="label">今日派工 · 未完成（${undone.length}）${noRep?` <span class="chip warn">${noRep} 項今日未回報</span>`:''}</p>${undone.length?`<div class="list">${undone.map(taskCard).join('')}</div>`:'<div class="empty">今日派工都完成了 🎉</div>'}</section>
@@ -633,10 +664,48 @@ function taskCard(t){
     <div class="m"><span>👷 ${esc(t.crew)}${t.heads?` · ${headsTxt(t)}`:''}</span>${r?`<span class="num">最近回報 ${fmtTs(r.at).slice(5,16)} ${esc(r.byName)}</span>`:''}${t.note?`<span>⚠ ${esc(t.note)}</span>`:''}</div>
     <div class="bar"><i style="width:${p}%"></i></div><div class="m num" style="justify-content:flex-end">${p}%</div></button>`;
 }
+/* ----- 總排程表（月曆） ----- */
+const monthTasks=(pid,ym)=>S.tasks.filter(t=>t.projectId===pid&&String(t.date||'').startsWith(ym)&&(t.published||isAdmin()));
+const addMonth=(ym,n)=>{const d=new Date(+ym.slice(0,4),+ym.slice(5,7)-1+n,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
+let calSel=null;
+function dayState(list,date){
+  if(!list.length)return '';
+  const done=list.filter(t=>progOf(t.id)>=100).length,draft=list.filter(t=>!t.published).length;
+  if(done===list.length)return 'ok';
+  if(date<today())return 'ng';
+  if(date===today())return 'now';
+  return draft===list.length?'draft':'plan';
+}
+function viewCal(ym){
+  if(!/^\d{4}-\d{2}$/.test(ym))ym=today().slice(0,7);
+  if(!calSel||!calSel.startsWith(ym))calSel=today().startsWith(ym)?today():ym+'-01';
+  const all=monthTasks(curProj,ym),by={};for(const t of all)(by[t.date]??=[]).push(t);
+  const first=new Date(+ym.slice(0,4),+ym.slice(5,7)-1,1),days=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+  const cells=[];for(let i=0;i<first.getDay();i++)cells.push('<div class="cd empty"></div>');
+  for(let d=1;d<=days;d++){const ds=`${ym}-${pad(d)}`,l=by[ds]||[],st=dayState(l,ds);
+    const sys=[...new Set(l.map(t=>t.sys||'其他'))];
+    const dots=sys.slice(0,4).map(g=>`<i style="background:${SYS_C[g]||OTHER_TILE}"></i>`).join('');
+    const done=l.filter(t=>progOf(t.id)>=100).length;
+    cells.push(`<button class="cd ${st} ${ds===today()?'today':''} ${ds===calSel?'sel':''} ${[0,6].includes(new Date(ds+'T00:00:00').getDay())?'we':''}" data-cal="${ds}"><span class="dn">${d}</span>${l.length?`<span class="cnt num">${l.length}<small>項</small></span><span class="dots">${dots}</span>${done&&done<l.length?`<span class="pg num">${done}/${l.length}</span>`:''}`:''}</button>`)}
+  const done=all.filter(t=>progOf(t.id)>=100).length,undone=all.length-done,late=all.filter(t=>t.date<today()&&progOf(t.id)<100).length;
+  const workDays=Object.keys(by).length,sel=by[calSel]||[];
+  const sysCount=[...SYSTEMS,'其他'].map(g=>[g,all.filter(t=>(t.sys||'其他')===g).length]).filter(x=>x[1]);
+  setTop('總排程表',proj(curProj).name+' · '+ym.replace('-','/'),'');
+  $('#app').innerHTML=`
+    <div class="datebar"><button class="btn" data-go="cal/${addMonth(ym,-1)}">‹ 上個月</button><input type="month" id="monPick" value="${ym}"><button class="btn" data-go="cal/${addMonth(ym,1)}">下個月 ›</button></div>
+    <div class="msum"><div><b class="num">${all.length}</b><span>本月派工</span></div><div><b class="num">${workDays}</b><span>施工天數</span></div><div class="ok"><b class="num">${done}</b><span>已完成</span></div><div class="ng"><b class="num">${undone}</b><span>未完成</span>${late?`<em>逾期 ${late}</em>`:''}</div></div>
+    ${sysCount.length?`<div class="syssum">${sysCount.map(([g,n])=>`<span style="--c:${SYS_C[g]||OTHER_TILE}"><i></i>${g} <b class="num">${n}</b></span>`).join('')}</div>`:''}
+    <div class="cal"><div class="cw">${['日','一','二','三','四','五','六'].map(w=>`<span>${w}</span>`).join('')}</div><div class="cg">${cells.join('')}</div></div>
+    <div class="clegend"><span class="ok">全部完成</span><span class="now">今日施工</span><span class="plan">已排定</span><span class="ng">逾期未完成</span>${isAdmin()?'<span class="draft">草稿</span>':''}</div>
+    <section><div class="lhead"><p class="label">${dLabel(calSel)}（${sel.length} 項）</p><button class="btn small" data-go="day/${calSel}">${isAdmin()?'排程／新增 ›':'查看 ›'}</button></div>
+      <div class="list">${sel.length?sel.sort((a,b)=>(a.loc||'').localeCompare(b.loc||'','zh-Hant')).map(taskCard).join(''):`<div class="empty">這天沒有派工${isAdmin()?'，按「排程／新增」開始排程':''}</div>`}</div></section>`;
+  $('#monPick').onchange=e=>e.target.value&&go('cal/'+e.target.value);
+  setBar(isAdmin()?`<span class="grow">點日期查看當天派工</span><button class="btn primary" data-go="day/${calSel}">＋ 排程 ${+calSel.slice(5,7)}/${+calSel.slice(8)}</button>`:'');
+}
 function viewDay(date){
   const adm=isAdmin(),list=tasksOf(curProj,date),drafts=list.filter(t=>!t.published);
   const ln=lastNoticeOf(curProj,date),changed=ln&&list.some(t=>t.published&&(t.updated||0)>ln.at);
-  setTop(date===today()?'今日派工':date===tomorrow()?'明日排程':'派工排程',proj(curProj).name+' · '+dLabel(date),'');
+  setTop(date===today()?'今日派工':date===tomorrow()?'明日排程':'派工排程',proj(curProj).name+' · '+dLabel(date),date===today()?'':'cal/'+date.slice(0,7));
   $('#app').innerHTML=`
     <div class="datebar"><button class="btn" data-go="day/${addDay(date,-1)}">‹ 前一天</button><input type="date" id="dayPick" value="${date}"><button class="btn" data-go="day/${addDay(date,1)}">後一天 ›</button></div>
     ${ln?`<p class="muted" style="margin:0">📣 已於 ${fmtTs(ln.at)} 發布通知（${esc(ln.byName)}）</p>`:''}
@@ -1034,6 +1103,7 @@ document.addEventListener('click',async e=>{
   const co=e.target.closest('[data-csel]');if(co){const f=CSEL_CB[co.dataset.csel];co.closest('.clist').hidden=true;if(f)f(co.dataset.v);return}
   const cb=e.target.closest('.csel .cbtn');document.querySelectorAll('.csel .clist').forEach(l=>{if(!cb||l.parentNode!==cb.parentNode){l.hidden=true;l.previousElementSibling.setAttribute('aria-expanded','false')}});
   if(cb){const l=cb.nextElementSibling;l.hidden=!l.hidden;cb.setAttribute('aria-expanded',String(!l.hidden));return}
+  const cl=e.target.closest('[data-cal]');if(cl){calSel=cl.dataset.cal;render();return}
   const sy=e.target.closest('[data-sys]');if(sy){staffSys=sy.dataset.sys;LS.set('staffSys',staffSys);render();return}
   const sf=e.target.closest('[data-staff]');if(sf){openStaff(S.staff.find(x=>x.id===sf.dataset.staff));return}
   const c=e.target.closest('[data-cat]');if(c){curCat=c.dataset.cat;LS.set('curCat',curCat);render();return}
