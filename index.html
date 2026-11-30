@@ -123,7 +123,7 @@ textarea{min-height:72px;resize:vertical}
 .cd .dn{font-size:13px;font-weight:700;align-self:flex-start;line-height:1.1}
 .cd.we .dn{color:var(--ng)}
 .cd .cnt{font-size:17px;font-weight:700;line-height:1.1}.cd .cnt small{font-size:10px;font-weight:400;margin-left:1px}
-.cd .sysl{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;margin-top:1px}.cd .sysl i{font-style:normal;background:var(--c);color:#fff;font-size:10px;font-weight:700;line-height:1;border-radius:4px;padding:2px 3px;white-space:nowrap}.cd .sysl b{font-size:9px;margin-left:1px}
+.cd .sysl{display:flex;flex-direction:column;gap:2px;align-self:stretch;margin-top:2px;min-width:0}.cd .sr{display:flex;align-items:center;gap:3px;min-width:0}.cd .sr em{font-style:normal;font-size:10px;line-height:1.15;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.cd .sysl i{font-style:normal;background:var(--c);color:#fff;font-size:10px;font-weight:700;line-height:1;border-radius:4px;padding:2px 3px;white-space:nowrap}.cd .sysl b{font-size:9px;margin-left:1px}
 .cd .pg{font-size:10px;color:var(--ink-2)}
 .cd.ok{border-top-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--surface))}
 .cd.now{border-top-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
@@ -675,6 +675,8 @@ function taskCard(t){
 }
 /* ----- 總排程表（月曆） ----- */
 const SYS_AB={'電氣':'電','空調':'空','給排水':'水','弱電':'弱','消防':'消','其他':'他'};
+const floorOf=t=>{const loc=String(t.loc||'');const m=[...(FLOORS[t.projectId]||[])].sort((a,b)=>b.length-a.length).find(x=>loc===x||loc.startsWith(x+' ')||loc.startsWith(x));return m||loc.split(/\s/)[0]||''};
+const floorCmp=(a,b)=>{const fl=FLOORS[curProj]||[];const ia=fl.indexOf(a),ib=fl.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b)};
 const monthTasks=(pid,ym)=>S.tasks.filter(t=>t.projectId===pid&&String(t.date||'').startsWith(ym)&&(t.published||isAdmin()));
 const addMonth=(ym,n)=>{const d=new Date(+ym.slice(0,4),+ym.slice(5,7)-1+n,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
 let calSel=null,calSys=LS.get('calSys')||'';
@@ -702,8 +704,8 @@ function viewCal(ym){
   const first=new Date(+ym.slice(0,4),+ym.slice(5,7)-1,1),days=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
   const cells=[];for(let i=0;i<first.getDay();i++)cells.push('<div class="cd empty"></div>');
   for(let d=1;d<=days;d++){const ds=`${ym}-${pad(d)}`,l=by[ds]||[],st=dayState(l,ds);
-    const sc={};for(const t of l){const g=t.sys||'其他';sc[g]=(sc[g]||0)+1}
-    const dots=[...SYSTEMS,'其他'].filter(g=>sc[g]).map(g=>`<i style="--c:${SYS_C[g]||OTHER_TILE}">${SYS_AB[g]}${sc[g]>1?`<b>${sc[g]}</b>`:''}</i>`).join('');
+    const sf={};for(const t of l){const g=t.sys||'其他';(sf[g]??=new Set()).add(floorOf(t))}
+    const dots=[...SYSTEMS,'其他'].filter(g=>sf[g]).map(g=>`<span class="sr"><i style="--c:${SYS_C[g]||OTHER_TILE}">${SYS_AB[g]}</i><em>${esc([...sf[g]].filter(Boolean).sort(floorCmp).join('、'))}</em></span>`).join('');
     const done=l.filter(t=>progOf(t.id)>=100).length;
     cells.push(`<button class="cd ${st} ${ds===today()?'today':''} ${ds===calSel?'sel':''} ${[0,6].includes(new Date(ds+'T00:00:00').getDay())?'we':''}" data-cal="${ds}"><span class="dn">${d}</span>${l.length?`<span class="sysl">${dots}</span>${done&&done<l.length?`<span class="pg num">${done}/${l.length}</span>`:''}`:''}</button>`)}
   const done=all.filter(t=>progOf(t.id)>=100).length,undone=all.length-done,late=all.filter(t=>t.date<today()&&progOf(t.id)<100).length;
