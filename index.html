@@ -103,6 +103,7 @@ textarea{min-height:72px;resize:vertical}
 .big{border:2px solid var(--line);background:var(--surface-2);border-radius:var(--r);padding:20px 12px;min-height:150px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;color:inherit}
 .big b{font-size:28px;line-height:1.2}
 .big span{font-size:14px;color:var(--ink-2)}
+.dsplit{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}.dsplit i{font-style:normal;font-size:13px;font-weight:700;border-radius:999px;padding:2px 10px}.dsplit .ng{background:var(--warn-bg);color:var(--warn)}.dsplit .ok{background:var(--ok-bg);color:var(--ok)}
 .big:hover{border-color:var(--ink-2)}
 @media (max-width:520px){.cseg button{gap:8px;padding:14px 6px}.cseg button .em{font-size:32px}.cseg button b{font-size:18px}.big b{font-size:24px}.ppanel{padding:12px}}
 /* 工程人員 */
@@ -592,7 +593,7 @@ function projSwitch(){
     const n=S.tasks.filter(t=>t.projectId===p.id&&t.date===today()&&t.published).length;
     return `<button class="pbtn ${p.id===curProj?'on':''}" data-proj="${p.id}">${PROJ_ICON[p.id]||'<span class="pemoji">🏗️</span>'}<span><b>${esc(p.name)}</b><span class="num">今日 ${n} 項派工</span></span></button>`}).join('')}</div>
     <div class="pinfo"><div class="cur"><span class="muted" style="font-size:14px">目前標案：</span><b>${esc(cp.name)}</b></div>
-    <dl><dt>今日派工</dt><dd class="num">${td.length} 項 · 完成 ${td.filter(t=>progOf(t.id)>=100).length}</dd>
+    <dl><dt>今日派工</dt><dd class="num">未完成 ${td.filter(t=>progOf(t.id)<100).length} · 已完成 ${td.filter(t=>progOf(t.id)>=100).length}</dd>
     <dt>明日排程</dt><dd class="num">${tm.filter(t=>t.published).length} 項已發布${isAdmin()?` · ${tm.filter(t=>!t.published).length} 草稿`:''}</dd>
     <dt>材料品項</dt><dd class="num">${matsOf(curProj).length} 項 · 進場 ${delivsOf(curProj).length} 筆</dd></dl></div></div></section>`;
 }
@@ -616,10 +617,12 @@ function viewHome(){
       <label class="big" for="docIn"><b>拍出貨單</b><span>拍照自動辨識<br>品項數量累加</span></label>
       <button class="big" data-go="mat"><b>品項清單</b><span class="num">${mats.length} 品項 · ${delivsOf(curProj).length} 筆進場</span></button>
     </div></section>`:`<section><p class="label">派工排程 · 依日期</p><div class="bigs">
-      <button class="big" data-go="day/${today()}"><b>今日派工</b><span class="num">${dLabel(today()).replace(/（.*?）$/,'')}<br>${td.length} 項 · 完成 ${doneToday}</span></button>
+      <button class="big" data-go="day/${today()}"><b>今日派工</b><span class="num">${dLabel(today()).replace(/（.*?）$/,'')}<br><span class="dsplit"><i class="ng">未完成 ${td.length-doneToday}</i><i class="ok">已完成 ${doneToday}</i></span></span></button>
       <button class="big" data-go="day/${tomorrow()}"><b>明日排程</b><span class="num">${dLabel(tomorrow()).replace(/（.*?）$/,'')}<br>${isAdmin()?`${tmPub} 已發布 · ${tmDraft} 草稿`:`${tmPub} 項`}</span></button>
     </div></section>`}
-    ${curCat==='task'&&td.length?`<section><p class="label">今日進度 ${noRep?`<span class="chip warn">${noRep} 項今日未回報</span>`:''}</p><div class="list">${td.map(taskCard).join('')}</div></section>`:''}
+    ${curCat==='task'&&td.length?(()=>{const undone=td.filter(t=>progOf(t.id)<100),done=td.filter(t=>progOf(t.id)>=100);
+      return `<section><p class="label">今日派工 · 未完成（${undone.length}）${noRep?` <span class="chip warn">${noRep} 項今日未回報</span>`:''}</p>${undone.length?`<div class="list">${undone.map(taskCard).join('')}</div>`:'<div class="empty">今日派工都完成了 🎉</div>'}</section>
+      <section><p class="label">今日派工 · 已完成（${done.length}）</p>${done.length?`<div class="list">${done.map(taskCard).join('')}</div>`:'<div class="empty">尚無已完成項目</div>'}</section>`})():''}
     ${!Cloud.on?`<p class="muted">目前為本機模式，資料只在這台裝置。要讓所有人收到排程、一起回報，請到「設定」用 Google 帳號登入雲端。</p>`:''}`;
 }
 function taskCard(t){
