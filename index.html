@@ -439,12 +439,12 @@ function tooOld(file){return file.lastModified&&Date.now()-file.lastModified>MAX
 
 /* ================= 雲端同步（Firebase，與查驗 APP 同一專案） ================= */
 const CLOUD_CONFIG={
-  apiKey:"AIzaSyAG0ywVigK0QFHcu-acI2IeDi_zhy-5bRM",
-  authDomain:"site-inspection-31bf6.firebaseapp.com",
-  projectId:"site-inspection-31bf6",
-  storageBucket:"site-inspection-31bf6.firebasestorage.app",
-  messagingSenderId:"334972440280",
-  appId:"1:334972440280:web:ccefcd47511e63215b11ad"
+  apiKey:"AIzaSyClOim-QY-tq2GOP1KIvfhJmB_QL2J8Tj4",
+  authDomain:"site-dispatch-a0502.firebaseapp.com",
+  projectId:"site-dispatch-a0502",
+  storageBucket:"site-dispatch-a0502.firebasestorage.app",
+  messagingSenderId:"611828770661",
+  appId:"1:611828770661:web:fce6691fb4b0baa5b8638c"
 };
 const FB_VER='10.12.2';
 const CLOUD_TXT={off:'',signedout:'未登入',syncing:'同步中',synced:'已同步',offline:'離線',error:'同步錯誤'};
@@ -452,8 +452,8 @@ const Cloud={
   fs:null,user:null,admin:false,unsub:[],state:'off',msg:'',
   get on(){return !!(this.fs&&this.user)},
   col(c){return this.fs.collection('dp_'+c)},
-  seen(k){try{return new Set(JSON.parse(LS.get('dpseen_'+k)||'[]'))}catch(e){return new Set()}},
-  keep(k,set){LS.set('dpseen_'+k,JSON.stringify([...set]))},
+  seen(k){try{return new Set(JSON.parse(LS.get('dpseen_'+CLOUD_CONFIG.projectId+'_'+k)||'[]'))}catch(e){return new Set()}},
+  keep(k,set){LS.set('dpseen_'+CLOUD_CONFIG.projectId+'_'+k,JSON.stringify([...set]))},
   set(st,msg){this.state=st;this.msg=msg||'';const b=$('#cloudBtn');b.hidden=st==='off';b.dataset.s=st;$('#cloudTxt').textContent=CLOUD_TXT[st]||'';if($('#setDlg').open)renderSettings()},
   async init(){
     if(LS.get('cloudOff')==='1'){this.set('off');return}
