@@ -19,7 +19,7 @@ service cloud.firestore {
     // 管理者：可排程、發布通知、管理品項與人員名單、變更設定
     // 可填多位，權限相同，用逗號分隔，例如兩位：
     function admin() {
-      return signed() && email() in ['admin1@gmail.com', 'admin2@gmail.com'];
+      return signed() && email() in ['ckoop8888@gmail.com', 'admin2@gmail.com'];
     }
     // 現場人員：由管理者在 APP「設定 → 人員名單」加入
     function member() {
@@ -38,6 +38,7 @@ service cloud.firestore {
     match /dp_members/{id}  { allow read: if member(); allow write: if admin(); }
     match /dp_projects/{id} { allow read: if member(); allow write: if admin(); }
     match /dp_tasks/{id}    { allow read: if member(); allow write: if admin(); }
+    match /dp_staff/{id}    { allow read: if member(); allow write: if admin(); }  // 工程人員名冊
 
     // 進度回報：只能新增，任何人（含管理者）都不能修改或刪除
     match /dp_reports/{id} {

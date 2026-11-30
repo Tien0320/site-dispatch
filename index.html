@@ -97,6 +97,26 @@ textarea{min-height:72px;resize:vertical}
 .big span{font-size:14px;color:var(--ink-2)}
 .big:hover{border-color:var(--ink-2)}
 @media (max-width:520px){.cseg button{gap:8px;padding:14px 6px}.cseg button .em{font-size:32px}.cseg button b{font-size:18px}.big b{font-size:24px}.ppanel{padding:12px}}
+/* 工程人員 */
+.msel{position:relative}
+.msel>button{width:100%;min-height:42px;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 34px 9px 10px;text-align:left;cursor:pointer;position:relative}
+.msel>button::after{content:"";position:absolute;right:12px;top:50%;width:8px;height:8px;border-right:2px solid var(--ink-2);border-bottom:2px solid var(--ink-2);transform:translateY(-70%) rotate(45deg)}
+.msel>button.ph{color:var(--ink-2)}
+.msel .opts{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:3;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:4px}
+.msel .opts label{display:flex;align-items:center;gap:10px;padding:10px;border-radius:6px;cursor:pointer;font-size:15px}
+.msel .opts label:hover{background:var(--surface-2)}
+.msel .opts input{width:18px;height:18px;accent-color:var(--accent)}
+.sysgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.sysbox{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.sysbox h3{margin:0;padding:8px 14px;font-size:15px;background:var(--surface-2);border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+.sysbox .p{display:flex;align-items:center;gap:8px;padding:10px 14px;border:0;background:transparent;width:100%;text-align:left;cursor:pointer;color:inherit}
+.sysbox .p+.p{border-top:1px solid var(--line)}
+.sysbox .p:hover{background:var(--surface-2)}
+.sysbox .p b{font-size:16px}
+.sysbox .p a{margin-left:auto;color:var(--accent);text-decoration:none;font-size:13px;white-space:nowrap}
+.fchips{display:flex;gap:6px;flex-wrap:wrap}
+.fchips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;cursor:pointer;font-size:14px}
+.fchips button.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
 /* 功能分頁 */
 .mseg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
 .mseg button{border:0;background:transparent;padding:16px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:96px}
@@ -147,7 +167,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .savebar-in{max-width:880px;margin:0 auto;display:flex;gap:8px;align-items:center}
 .savebar .grow{font-size:13px;color:var(--ink-2)}
 .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--surface);border-top:1px solid var(--line);padding:0 max(8px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(8px,env(safe-area-inset-left,0px))}
-.tabbar-in{max-width:880px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);height:62px}
+.tabbar-in{max-width:880px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);height:62px}
 .tabbar button{border:0;background:transparent;color:var(--ink-2);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;position:relative;padding:0}
 .tabbar svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tabbar button.on{color:var(--accent);font-weight:700}
@@ -219,6 +239,22 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
   <div class="acts"><button class="btn danger" type="button" id="matDel" hidden>刪除</button><span class="grow"></span><button class="btn" value="cancel" formnovalidate>取消</button><button class="btn primary" value="ok">儲存</button></div>
 </form></dialog>
 
+<!-- 工程人員 -->
+<dialog id="staffDlg"><form class="dlg" method="dialog" id="staffForm">
+  <h2 id="staffDlgT">新增工程人員</h2>
+  <div class="fields">
+    <label class="field"><span>姓名</span><input type="text" name="name" required placeholder="例：王小明"></label>
+    <label class="field"><span>職稱</span><select name="title" required><option value="">請選擇</option></select></label>
+  </div>
+  <div class="field"><span>負責系統（可複選）</span><div class="msel" id="sysSel"><button type="button" id="sysBtn" aria-haspopup="true" aria-expanded="false"></button><div class="opts" id="sysOpts" hidden></div></div></div>
+  <div class="fields">
+    <label class="field"><span>電話</span><input type="text" name="phone" inputmode="tel" placeholder="選填"></label>
+    <label class="field"><span>標案</span><select name="proj"></select></label>
+  </div>
+  <label class="field"><span>備註</span><input type="text" name="note" placeholder="例：代理人、負責區域"></label>
+  <div class="acts"><button class="btn danger" type="button" id="staffDel" hidden>刪除</button><span class="grow"></span><button class="btn" value="cancel" formnovalidate>取消</button><button class="btn primary" value="ok">儲存</button></div>
+</form></dialog>
+
 <!-- 出貨單辨識 -->
 <dialog id="ocrDlg"><div class="dlg">
   <h2>出貨單進場登錄</h2>
@@ -257,7 +293,6 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
   <div class="box" id="cloudBox"></div>
   <div class="box" id="roleBox"></div>
   <div class="box" id="memberBox" hidden></div>
-  <div class="box" id="projBox" hidden></div>
   <div class="acts"><button class="btn primary" type="button" id="setClose">完成</button></div>
 </div></dialog>
 
@@ -296,11 +331,11 @@ const proj=id=>projects().find(p=>p.id===id)||{id,name:'(未知標案)',short:'?
 let curProj=LS.get('curProj')||DEFAULT_PROJECTS[1].id;
 
 /* ================= 儲存（IndexedDB，本機） ================= */
-const COLS=['projects','tasks','reports','materials','deliveries','notices','members'];
+const COLS=['projects','tasks','reports','materials','deliveries','notices','members','staff'];
 const S=Object.fromEntries(COLS.map(c=>[c,[]]));
 const IDB={
   db:null,
-  open(){return new Promise((res,rej)=>{const r=indexedDB.open('site-dispatch',1);
+  open(){return new Promise((res,rej)=>{const r=indexedDB.open('site-dispatch',2);
     r.onupgradeneeded=()=>{const d=r.result;for(const c of [...COLS,'photos'])if(!d.objectStoreNames.contains(c))d.createObjectStore(c,{keyPath:'id'})};
     r.onsuccess=()=>{this.db=r.result;res()};r.onerror=()=>rej(r.error)})},
   all(s){return new Promise((res,rej)=>{const q=this.db.transaction(s).objectStore(s).getAll();q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
@@ -390,7 +425,7 @@ const Cloud={
     try{await this.fs.collection('dp_admin').doc('ping').get({source:'server'});this.admin=true;LS.set('dpAdmin_'+u.email,'1')}
     catch(e){this.admin=e.code==='unavailable'?LS.get('dpAdmin_'+u.email)==='1':false}
     const err=e=>this.set('error',e.code==='permission-denied'?`此帳號（${u.email}）尚未加入，請管理者在「設定 → 人員名單」加入您的 email`:(e.message||e.code));
-    for(const c of COLS)this.unsub.push(this.col(c).onSnapshot({includeMetadataChanges:true},s=>this.apply(c,s),err));
+    for(const c of COLS)this.unsub.push(this.col(c).onSnapshot({includeMetadataChanges:true},s=>this.apply(c,s),c==='staff'?e=>{this.staffDenied=e.code==='permission-denied';if(!this.staffDenied)err(e)}:err));
     render();
   },
   apply(c,s){
@@ -464,13 +499,14 @@ const TAB_IC={
   home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
   today:'<circle cx="12" cy="8" r="4"/><path d="M8 7h8M7.5 7a4.5 4.5 0 0 1 9 0"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>',
   tmr:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/>',
-  mat:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>'};
+  mat:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+  staff:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.2c3 .2 5 2.4 5 5.3"/>'};
 function drawTabs(r,a){
-  const cur=r===''?'home':r==='day'?(a===tomorrow()?'tmr':a===today()?'today':''):['mat','matitem','deliv'].includes(r)?'mat':r==='task'||r==='report'?'today':'';
+  const cur=r===''?'home':r==='day'?(a===tomorrow()?'tmr':a===today()?'today':''):['mat','matitem','deliv'].includes(r)?'mat':r==='staff'?'staff':r==='task'||r==='report'?'today':'';
   const td=tasksOf(curProj,today()).filter(t=>t.published);
   const noRep=td.filter(t=>progOf(t.id)<100&&!reportsOf(t.id).some(x=>ymd(new Date(x.at))===today())).length;
   const tm=tasksOf(curProj,tomorrow()),dr=tm.filter(t=>!t.published).length;
-  const tabs=[['home','首頁','',0],['today','今日派工','day/'+today(),noRep],['tmr','明日排程','day/'+tomorrow(),isAdmin()?dr:0],['mat','材料進場','mat',0]];
+  const tabs=[['home','首頁','',0],['today','今日派工','day/'+today(),noRep],['tmr','明日排程','day/'+tomorrow(),isAdmin()?dr:0],['mat','材料進場','mat',0],['staff','工程人員','staff',0]];
   $('#tabbarIn').innerHTML=tabs.map(([k,n,h,b])=>`<button class="${cur===k?'on':''}" data-tab="${h}" ${cur===k?'aria-current="page"':''}><svg viewBox="0 0 24 24">${TAB_IC[k]}</svg>${n}${b?`<span class="badge">${b}</span>`:''}</button>`).join('');
 }
 function render(){
@@ -482,6 +518,7 @@ function render(){
   if(r==='task')return viewTask(a);
   if(r==='report')return viewReport(a);
   if(r==='mat')return viewMat();
+  if(r==='staff')return viewStaff();
   if(r==='matitem')return viewMatItem(a);
   if(r==='deliv')return viewDeliv(a);
   return viewHome();
@@ -750,6 +787,41 @@ $('#matForm').addEventListener('submit',async e=>{if(!e.submitter||e.submitter.v
   await save('materials',m);toast('已儲存');render()});
 $('#matDel').onclick=async()=>{if(!editMat||!confirm('刪除此品項？'))return;$('#matDlg').close('cancel');await removeDoc('materials',editMat.id);go('mat')};
 
+/* ----- 工程人員 ----- */
+const TITLES=['經理','主任','工程師','領班'],SYSTEMS=['電氣','弱電','消防','空調','給排水'];
+let staffSys=LS.get('staffSys')||'';
+const staffOf=()=>S.staff.filter(x=>!x.proj||x.proj===curProj).sort((a,b)=>TITLES.indexOf(a.title)-TITLES.indexOf(b.title)||(a.name||'').localeCompare(b.name||'','zh-Hant'));
+function viewStaff(){
+  setTop('工程人員',proj(curProj).name,'');
+  const all=staffOf(),groups=[...SYSTEMS,''].filter(g=>!staffSys||g===staffSys);
+  const row=x=>`<button class="p" data-staff="${x.id}"><b>${esc(x.name)}</b><span class="chip na">${esc(x.title||'')}</span>${x.note?`<span class="muted">${esc(x.note)}</span>`:''}${x.phone?`<a href="tel:${esc(x.phone.replace(/[^\d+]/g,''))}" data-tel>📞 撥打</a>`:''}</button>`;
+  const boxes=groups.map(g=>{const l=all.filter(x=>g?(x.systems||[]).includes(g):!(x.systems||[]).length);
+    if(!l.length&&(!g||!staffSys))return '';return `<div class="sysbox"><h3><span>${g?`（${g}）`:'（未分類）'}</span><span class="muted num">${l.length} 人</span></h3>${l.map(row).join('')||'<div class="muted" style="padding:10px 14px">尚無人員</div>'}</div>`}).join('');
+  $('#app').innerHTML=`${Cloud.on&&Cloud.staffDenied?'<div class="notice">⚠ 雲端規則尚未開放「工程人員」，請管理者把最新的 firestore.rules 貼到 Firebase，名單才會同步給所有人</div>':''}
+    <section><p class="label">依系統篩選</p><div class="fchips"><button class="${!staffSys?'on':''}" data-sys="">全部 <span class="num">${all.length}</span></button>${SYSTEMS.map(g=>`<button class="${staffSys===g?'on':''}" data-sys="${g}">${g} <span class="num">${all.filter(x=>(x.systems||[]).includes(g)).length}</span></button>`).join('')}</div></section>
+    <section><p class="label">人員名單（${all.length}）</p>${boxes?`<div class="sysgrid">${boxes}</div>`:`<div class="empty">還沒有工程人員。${isAdmin()?'按下方「新增人員」開始建立。':''}</div>`}</section>`;
+  setBar(isAdmin()?'<span class="grow">可依職稱、系統分類</span><button class="btn primary" id="addStaff">＋ 新增人員</button>':'');
+  if($('#addStaff'))$('#addStaff').onclick=()=>openStaff(null);
+}
+let editStaff=null,staffPick=[];
+function drawSysSel(){const b=$('#sysBtn');b.textContent=staffPick.length?staffPick.join('、'):'請選擇（可複選）';b.classList.toggle('ph',!staffPick.length);
+  $('#sysOpts').innerHTML=SYSTEMS.map(g=>`<label><input type="checkbox" value="${g}" ${staffPick.includes(g)?'checked':''}> ${g}</label>`).join('')}
+$('#sysBtn').onclick=()=>{const o=$('#sysOpts');o.hidden=!o.hidden;$('#sysBtn').setAttribute('aria-expanded',String(!o.hidden))};
+$('#sysOpts').addEventListener('change',e=>{const v=e.target.value;staffPick=e.target.checked?[...staffPick,v]:staffPick.filter(x=>x!==v);staffPick.sort((a,b)=>SYSTEMS.indexOf(a)-SYSTEMS.indexOf(b));
+  const b=$('#sysBtn');b.textContent=staffPick.length?staffPick.join('、'):'請選擇（可複選）';b.classList.toggle('ph',!staffPick.length)});
+$('#staffDlg').addEventListener('click',e=>{if(!e.target.closest('#sysSel'))$('#sysOpts').hidden=true});
+function openStaff(x){if(!isAdmin())return;editStaff=x;const f=$('#staffForm');$('#staffDlgT').textContent=x?'編輯工程人員':'新增工程人員';
+  f.title.innerHTML='<option value="">請選擇</option>'+TITLES.map(t=>`<option>${t}</option>`).join('');
+  f.proj.innerHTML='<option value="">全部標案</option>'+projects().map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  for(const k of ['name','title','phone','note'])f[k].value=x?(x[k]??''):'';f.proj.value=x?(x.proj||''):curProj;
+  staffPick=x?[...(x.systems||[])]:(staffSys?[staffSys]:[]);drawSysSel();$('#sysOpts').hidden=true;
+  $('#staffDel').hidden=!x;$('#staffDlg').showModal()}
+$('#staffForm').addEventListener('submit',async e=>{if(!e.submitter||e.submitter.value!=='ok')return;const f=$('#staffForm');
+  const x=editStaff||{id:uid(),created:Date.now()};
+  Object.assign(x,{name:f.name.value.trim(),title:f.title.value,systems:[...staffPick],phone:f.phone.value.trim(),proj:f.proj.value,note:f.note.value.trim()});
+  await save('staff',x);toast('已儲存');render()});
+$('#staffDel').onclick=async()=>{if(!editStaff||!confirm('刪除 '+editStaff.name+'？'))return;$('#staffDlg').close('cancel');await removeDoc('staff',editStaff.id);render()};
+
 /* ----- 出貨單 OCR（Tesseract.js，在手機上辨識，不上傳第三方） ----- */
 let ocr=null,tessWorker=null;
 const NORM=s=>String(s||'').normalize('NFKC').replace(/\s+/g,'').toLowerCase();
@@ -851,6 +923,9 @@ $('#viewDlg').onclick=e=>{if(e.target.id==='viewDlg'||e.target.id==='viewImg')$(
 document.addEventListener('click',async e=>{
   const g=e.target.closest('[data-go]');if(g&&!e.target.closest('dialog')){go(g.dataset.go);return}
   const tb=e.target.closest('[data-tab]');if(tb){if(location.hash.slice(1)===tb.dataset.tab)render();else go(tb.dataset.tab);return}
+  if(e.target.closest('[data-tel]'))return;
+  const sy=e.target.closest('[data-sys]');if(sy){staffSys=sy.dataset.sys;LS.set('staffSys',staffSys);render();return}
+  const sf=e.target.closest('[data-staff]');if(sf){openStaff(S.staff.find(x=>x.id===sf.dataset.staff));return}
   const c=e.target.closest('[data-cat]');if(c){curCat=c.dataset.cat;LS.set('curCat',curCat);render();return}
   const p=e.target.closest('[data-proj]');if(p){curProj=p.dataset.proj;LS.set('curProj',curProj);render();return}
   const v=e.target.closest('[data-view]');if(v){const d=await getPhoto(v.dataset.view);if(d)viewSrc(d);return}
@@ -891,10 +966,6 @@ function renderSettings(){
     <button class="btn small" id="memAdd">加入</button>`;
   if(adm){$('#memAdd').onclick=async()=>{const em=$('#memEmail').value.trim().toLowerCase();if(!/^\S+@\S+\.\S+$/.test(em))return toast('請輸入正確的 email');await save('members',{id:em,name:$('#memName').value.trim(),crew:$('#memCrew').value.trim()});toast('已加入');renderSettings()};
     document.querySelectorAll('[data-delmem]').forEach(b=>b.onclick=async()=>{if(confirm('移除 '+b.dataset.delmem+'？')){await removeDoc('members',b.dataset.delmem);renderSettings()}})}
-  $('#projBox').hidden=!isAdmin();
-  if(isAdmin())$('#projBox').innerHTML=`<b>🏗️ 標案</b><div class="muted">${projects().map(p=>esc(p.name)).join('、')}</div>
-    <div class="row"><input type="text" id="projName" class="grow" placeholder="新標案名稱" style="width:auto"><button class="btn small" id="projAdd">新增標案</button></div>`;
-  if(isAdmin())$('#projAdd').onclick=async()=>{const n=$('#projName').value.trim();if(!n)return;await save('projects',{id:'p-'+uid(),name:n,short:n.replace(/(興建|新建)?工程$/,'').slice(0,8)});toast('已新增');renderSettings();render()};
 }
 
 /* ================= 啟動 ================= */
