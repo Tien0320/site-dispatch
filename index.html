@@ -347,7 +347,6 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
   <label class="field"><span>我的名字（回報時顯示）</span><input type="text" id="myName" placeholder="例：王小明"></label>
   <div class="box" id="notiBox"></div>
   <div class="box" id="cloudBox"></div>
-  <div class="box" id="roleBox"></div>
   <div class="box" id="memberBox" hidden></div>
   <div class="acts"><button class="btn primary" type="button" id="setClose">完成</button></div>
 </div></dialog>
@@ -419,7 +418,7 @@ function hydratePhotos(root){(root||document).querySelectorAll('img[data-ph]:not
 
 /* ================= 使用者與權限 ================= */
 const me=()=>({name:LS.get('myName')||(Cloud.user&&Cloud.user.displayName)||'未命名',email:Cloud.user?Cloud.user.email:''});
-const isAdmin=()=>Cloud.on?Cloud.admin:(LS.get('role')||'admin')==='admin';
+const isAdmin=()=>Cloud.on?Cloud.admin:true;  // 未登入時為本機試用，資料只在這台裝置
 
 /* ================= 照片：壓縮＋浮水印（拍攝時間不可改） ================= */
 const MAX_AGE_MIN=20; // 只接受 20 分鐘內拍的照片，避免拿舊照片充數
@@ -1086,10 +1085,6 @@ function renderSettings(){
   if($('#signIn'))$('#signIn').onclick=()=>Cloud.signIn();
   if($('#signOut'))$('#signOut').onclick=()=>{if(confirm('登出雲端？'))Cloud.signOut()};
   if($('#cloudOn'))$('#cloudOn').onclick=()=>{LS.set('cloudOff','0');Cloud.init()};
-  $('#roleBox').hidden=Cloud.on;
-  $('#roleBox').innerHTML=`<b>本機模式身分</b><div class="muted">未登入雲端時，可切換身分試用。登入後身分由管理者名單決定。</div>
-    <div class="row"><label><input type="radio" name="role" value="admin" ${isAdmin()?'checked':''}> 管理者（排程、發布）</label><label><input type="radio" name="role" value="field" ${!isAdmin()?'checked':''}> 現場人員（回報）</label></div>`;
-  document.querySelectorAll('input[name=role]').forEach(r=>r.onchange=()=>{LS.set('role',r.value);render()});
   const adm=Cloud.on&&Cloud.admin;
   $('#memberBox').hidden=!adm;
   if(adm)$('#memberBox').innerHTML=`<b>👥 人員名單</b><div class="muted">加入後，對方用該 Google 帳號登入就能看排程、回報、拍出貨單。</div>
