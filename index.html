@@ -252,8 +252,8 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
 <dialog id="staffDlg"><form class="dlg" method="dialog" id="staffForm">
   <h2 id="staffDlgT">新增工程人員</h2>
   <div class="fields">
-    <label class="field"><span>姓名</span><input type="text" name="name" required placeholder="例：王小明"></label>
-    <label class="field"><span>職稱</span><select name="title" required><option value="">請選擇</option></select></label>
+    <label class="field"><span>職稱</span><select name="title"><option value="">（未填）</option></select></label>
+    <label class="field"><span>名字</span><input type="text" name="name" required placeholder="例：王小明"></label>
   </div>
   <div class="field"><span>負責系統（可複選）</span><div class="msel" id="sysSel"><button type="button" id="sysBtn" aria-haspopup="true" aria-expanded="false"></button><div class="opts" id="sysOpts" hidden></div></div></div>
   <div class="fields">
@@ -806,15 +806,18 @@ $('#matForm').addEventListener('submit',async e=>{if(!e.submitter||e.submitter.v
 $('#matDel').onclick=async()=>{if(!editMat||!confirm('刪除此品項？'))return;$('#matDlg').close('cancel');await removeDoc('materials',editMat.id);go('mat')};
 
 /* ----- 工程人員 ----- */
-const TITLES=['經理','主任','工程師','領班'],SYSTEMS=['電氣','弱電','消防','空調','給排水'];
+const TITLES=['經理','副理','主任','副主任','工程師','組長','領班','班長','管理員','助理'],SYSTEMS=['電氣','弱電','消防','空調','給排水'];
 let staffSys=LS.get('staffSys')||'';
-const staffOf=()=>S.staff.filter(x=>!x.proj||x.proj===curProj).sort((a,b)=>TITLES.indexOf(a.title)-TITLES.indexOf(b.title)||(a.name||'').localeCompare(b.name||'','zh-Hant'));
+const tRank=t=>{const i=TITLES.indexOf(t);return i<0?99:i};
+const staffOf=()=>S.staff.filter(x=>!x.proj||x.proj===curProj).sort((a,b)=>tRank(a.title)-tRank(b.title)||(a.name||'').localeCompare(b.name||'','zh-Hant'));
 function viewStaff(){
   setTop('工程人員',proj(curProj).name,'');
   const all=staffOf(),groups=[...SYSTEMS,''].filter(g=>!staffSys||g===staffSys);
-  const row=x=>`<button class="p" data-staff="${x.id}"><b>${esc(x.name)}</b><span class="chip na">${esc(x.title||'')}</span>${x.note?`<span class="muted">${esc(x.note)}</span>`:''}${x.phone?`<a href="tel:${esc(x.phone.replace(/[^\d+]/g,''))}" data-tel>📞 撥打</a>`:''}</button>`;
+  const row=x=>`<button class="p" data-staff="${x.id}">${x.title?`<span class="chip na">${esc(x.title)}</span>`:''}<b>${esc(x.name)}</b>${x.title?'':''}${x.note&&(x.systems||[]).length?`<span class="muted">${esc(x.note)}</span>`:''}${x.proj?`<span class="muted">${esc(proj(x.proj).short)}</span>`:''}${x.phone?`<a href="tel:${esc(x.phone.replace(/[^\d+]/g,''))}" data-tel>📞 撥打</a>`:''}</button>`;
+  const box=(name,l)=>`<div class="sysbox"><h3><span>（${esc(name)}）</span><span class="muted num">${l.length} 人</span></h3>${l.map(row).join('')||'<div class="muted" style="padding:10px 14px">尚無人員</div>'}</div>`;
   const boxes=groups.map(g=>{const l=all.filter(x=>g?(x.systems||[]).includes(g):!(x.systems||[]).length);
-    if(!l.length&&(!g||!staffSys))return '';return `<div class="sysbox"><h3><span>${g?`（${g}）`:'（未分類）'}</span><span class="muted num">${l.length} 人</span></h3>${l.map(row).join('')||'<div class="muted" style="padding:10px 14px">尚無人員</div>'}</div>`}).join('');
+    if(!g){const by={};for(const x of l)(by[x.note||'未分類']??=[]).push(x);return Object.entries(by).map(([k,v])=>box(k,v)).join('')}
+    if(!l.length&&!staffSys)return '';return `<div class="sysbox"><h3><span>（${g}）</span><span class="muted num">${l.length} 人</span></h3>${l.map(row).join('')||'<div class="muted" style="padding:10px 14px">尚無人員</div>'}</div>`}).join('');
   $('#app').innerHTML=`${Cloud.on&&Cloud.staffDenied?'<div class="notice">⚠ 雲端規則尚未開放「工程人員」，請管理者把最新的 firestore.rules 貼到 Firebase，名單才會同步給所有人</div>':''}
     <section><p class="label">依系統篩選</p><div class="fchips"><button class="${!staffSys?'on':''}" data-sys="">全部 <span class="num">${all.length}</span></button>${SYSTEMS.map(g=>`<button class="${staffSys===g?'on':''}" data-sys="${g}">${g} <span class="num">${all.filter(x=>(x.systems||[]).includes(g)).length}</span></button>`).join('')}</div></section>
     <section><p class="label">人員名單（${all.length}）</p>${boxes?`<div class="sysgrid">${boxes}</div>`:`<div class="empty">還沒有工程人員。${isAdmin()?'按下方「新增人員」開始建立。':''}</div>`}</section>`;
@@ -829,7 +832,7 @@ $('#sysOpts').addEventListener('change',e=>{const v=e.target.value;staffPick=e.t
   const b=$('#sysBtn');b.textContent=staffPick.length?staffPick.join('、'):'請選擇（可複選）';b.classList.toggle('ph',!staffPick.length)});
 $('#staffDlg').addEventListener('click',e=>{if(!e.target.closest('#sysSel'))$('#sysOpts').hidden=true});
 function openStaff(x){if(!isAdmin())return;editStaff=x;const f=$('#staffForm');$('#staffDlgT').textContent=x?'編輯工程人員':'新增工程人員';
-  f.title.innerHTML='<option value="">請選擇</option>'+TITLES.map(t=>`<option>${t}</option>`).join('');
+  f.title.innerHTML='<option value="">（未填）</option>'+TITLES.map(t=>`<option>${t}</option>`).join('');
   f.proj.innerHTML='<option value="">全部標案</option>'+projects().map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
   for(const k of ['name','title','phone','note'])f[k].value=x?(x[k]??''):'';f.proj.value=x?(x.proj||''):curProj;
   staffPick=x?[...(x.systems||[])]:(staffSys?[staffSys]:[]);drawSysSel();$('#sysOpts').hidden=true;
