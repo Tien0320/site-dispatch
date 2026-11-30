@@ -1,0 +1,74 @@
+rules_version = '2';
+// 「現場施工查驗」與「現場派工」共用同一個 Firebase 專案。
+// 這份規則會取代原本的規則，請把下面兩份名單都填好再發布。
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signed() { return request.auth != null; }
+    function email() { return request.auth.token.email.lower(); }
+
+    // ===== 1. 現場施工查驗（原本的名單，照舊填） =====
+    function inspector() {
+      return signed() && email() in ['your.name@gmail.com', 'coworker@gmail.com'];
+    }
+    match /projects/{id} { allow read, write: if inspector(); }
+    match /records/{id}  { allow read, write: if inspector(); }
+    match /photos/{id}   { allow read, write: if inspector(); }
+    match /meta/{id}     { allow read, write: if inspector(); }
+
+    // ===== 2. 現場派工 =====
+    // 管理者：可排程、發布通知、管理品項與人員名單
+    function admin() {
+      return signed() && email() in ['your.name@gmail.com'];
+    }
+    // 現場人員：由管理者在 APP「設定 → 人員名單」加入
+    function member() {
+      return admin() || (signed() && exists(/databases/$(database)/documents/dp_members/$(email())));
+    }
+    // 新增時：時間由伺服器蓋章、帳號必須是本人、不得填未來時間
+    function stamped() {
+      let d = request.resource.data;
+      return d.serverAt == request.time
+        && d.byEmail == request.auth.token.email
+        && d.at is int
+        && d.at <= request.time.toMillis() + 300000;
+    }
+
+    match /dp_admin/{id}    { allow read: if admin(); allow write: if false; }  // APP 用來判斷是否為管理者
+    match /dp_members/{id}  { allow read: if member(); allow write: if admin(); }
+    match /dp_projects/{id} { allow read: if member(); allow write: if admin(); }
+    match /dp_tasks/{id}    { allow read: if member(); allow write: if admin(); }
+
+    // 進度回報：只能新增，任何人（含管理者）都不能修改或刪除
+    match /dp_reports/{id} {
+      allow read: if member();
+      allow create: if member() && stamped() && request.resource.data.photos.size() > 0;
+      allow update, delete: if false;
+    }
+    // 排程通知：管理者發布，不可修改
+    match /dp_notices/{id} {
+      allow read: if member();
+      allow create: if admin() && stamped();
+      allow update: if false;
+      allow delete: if admin();
+    }
+    // 材料品項：現場可從出貨單新增，修改刪除限管理者
+    match /dp_materials/{id} {
+      allow read, create: if member();
+      allow update, delete: if admin();
+    }
+    // 材料進場：不可修改；登錄錯誤時管理者可刪除
+    match /dp_deliveries/{id} {
+      allow read: if member();
+      allow create: if member() && stamped();
+      allow update: if false;
+      allow delete: if admin();
+    }
+    // 照片：不可修改
+    match /dp_photos/{id} {
+      allow read: if member();
+      allow create: if member() && request.resource.data.byEmail == request.auth.token.email;
+      allow update: if false;
+      allow delete: if admin();
+    }
+  }
+}
