@@ -16,9 +16,10 @@ service cloud.firestore {
     match /meta/{id}     { allow read, write: if inspector(); }
 
     // ===== 2. 現場派工 =====
-    // 管理者：可排程、發布通知、管理品項與人員名單
+    // 管理者：可排程、發布通知、管理品項與人員名單、變更設定
+    // 可填多位，權限相同，用逗號分隔，例如兩位：
     function admin() {
-      return signed() && email() in ['your.name@gmail.com'];
+      return signed() && email() in ['admin1@gmail.com', 'admin2@gmail.com'];
     }
     // 現場人員：由管理者在 APP「設定 → 人員名單」加入
     function member() {
