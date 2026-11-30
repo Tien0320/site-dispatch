@@ -601,7 +601,7 @@ const TAB_IC={
   mat:'<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
   staff:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.8"/><path d="M16.5 14.2c3 .2 5 2.4 5 5.3"/>'};
 function drawTabs(r,a){
-  const cur=r===''?'home':r==='cal'?'tmr':r==='day'?(a===today()?'today':'tmr'):['mat','matitem','deliv'].includes(r)?'mat':r==='staff'?'staff':r==='task'||r==='report'?'today':'';
+  const cur=r===''?'home':r==='cal'||(calOrigin&&['day','task','report'].includes(r))?'tmr':r==='day'?(a===today()?'today':'tmr'):['mat','matitem','deliv'].includes(r)?'mat':r==='staff'?'staff':r==='task'||r==='report'?'today':'';
   const td=tasksOf(curProj,today()).filter(t=>t.published);
   const noRep=td.filter(t=>progOf(t.id)<100&&!reportsOf(t.id).some(x=>ymd(new Date(x.at))===today())).length;
   const tm=tasksOf(curProj,tomorrow()),dr=tm.filter(t=>!t.published).length;
@@ -612,6 +612,7 @@ function render(){
   const h=decodeURIComponent(location.hash.slice(1));
   const [r,a]=[h.split('/')[0],h.split('/').slice(1).join('/')];
   if(r!=='report')clearInterval(render.clk);
+  if(r==='cal')calOrigin=h;else if(!['day','task','report'].includes(r))calOrigin=null;  // 記住是從總排程表進來的
   drawTabs(r,a);
   if(r==='day')return viewDay(a||today());
   if(r==='cal')return viewCal(a||today().slice(0,7));
@@ -679,7 +680,7 @@ const floorOf=t=>{const loc=String(t.loc||'');const m=[...(FLOORS[t.projectId]||
 const floorCmp=(a,b)=>{const fl=FLOORS[curProj]||[];const ia=fl.indexOf(a),ib=fl.indexOf(b);return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b)};
 const monthTasks=(pid,ym)=>S.tasks.filter(t=>t.projectId===pid&&String(t.date||'').startsWith(ym)&&(t.published||isAdmin()));
 const addMonth=(ym,n)=>{const d=new Date(+ym.slice(0,4),+ym.slice(5,7)-1+n,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
-let calSel=null,calSys=LS.get('calSys')||'';
+let calOrigin=null,calSel=null,calSys=LS.get('calSys')||'';
 function dayState(list,date){
   if(!list.length)return '';
   const done=list.filter(t=>progOf(t.id)>=100).length,draft=list.filter(t=>!t.published).length;
@@ -726,7 +727,7 @@ function viewCal(ym){
 function viewDay(date){
   const adm=isAdmin(),list=tasksOf(curProj,date),drafts=list.filter(t=>!t.published);
   const ln=lastNoticeOf(curProj,date),changed=ln&&list.some(t=>t.published&&(t.updated||0)>ln.at);
-  setTop(date===today()?'今日派工':date===tomorrow()?'明日排程':'派工排程',proj(curProj).name+' · '+dLabel(date),date===today()?'':'cal/'+date.slice(0,7));
+  setTop(date===today()?'今日派工':date===tomorrow()?'明日排程':'派工排程',proj(curProj).name+' · '+dLabel(date),calOrigin||(date===today()?'':'cal/'+date.slice(0,7)));
   $('#app').innerHTML=`
     <div class="datebar"><button class="btn" data-go="day/${addDay(date,-1)}">‹ 前一天</button><input type="date" id="dayPick" value="${date}"><button class="btn" data-go="day/${addDay(date,1)}">後一天 ›</button></div>
     ${ln?`<p class="muted" style="margin:0">📣 已於 ${fmtTs(ln.at)} 發布通知（${esc(ln.byName)}）</p>`:''}
@@ -815,7 +816,7 @@ function viewTask(id){
   const t=S.tasks.find(x=>x.id===id);if(!t){$('#app').innerHTML='<div class="empty">找不到這項派工（可能已刪除或尚未同步）</div>';setTop('派工','', 'day/'+today());setBar('');return}
   if(t.projectId!==curProj){curProj=t.projectId;LS.set('curProj',curProj)}
   const reps=reportsOf(id),p=progOf(id);
-  setTop(t.loc,proj(t.projectId).short+' · '+dLabel(t.date),'day/'+t.date);
+  setTop(t.loc,proj(t.projectId).short+' · '+dLabel(t.date),calOrigin||'day/'+t.date);
   $('#app').innerHTML=`
     <section class="panel">
       <div class="row"><b class="grow" style="font-size:17px">${esc(t.work)}</b>${t.published?'':'<span class="chip na">草稿</span>'}</div>
@@ -1120,7 +1121,7 @@ $('#viewDlg').onclick=e=>{if(e.target.id==='viewDlg'||e.target.id==='viewImg')$(
 /* ----- 全域點擊 ----- */
 document.addEventListener('click',async e=>{
   const g=e.target.closest('[data-go]');if(g&&!e.target.closest('dialog')){go(g.dataset.go);return}
-  const tb=e.target.closest('[data-tab]');if(tb){if(location.hash.slice(1)===tb.dataset.tab)render();else go(tb.dataset.tab);return}
+  const tb=e.target.closest('[data-tab]');if(tb){calOrigin=null;if(location.hash.slice(1)===tb.dataset.tab)render();else go(tb.dataset.tab);return}
   if(e.target.closest('[data-tel]'))return;
   const co=e.target.closest('[data-csel]');if(co){const f=CSEL_CB[co.dataset.csel];co.closest('.clist').hidden=true;if(f)f(co.dataset.v);return}
   const cb=e.target.closest('.csel .cbtn');document.querySelectorAll('.csel .clist').forEach(l=>{if(!cb||l.parentNode!==cb.parentNode){l.hidden=true;l.previousElementSibling.setAttribute('aria-expanded','false')}});
