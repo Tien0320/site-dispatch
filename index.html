@@ -113,6 +113,9 @@ textarea{min-height:72px;resize:vertical}
 .msel .opts{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:3;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:4px}
 .msel .opts label{display:flex;align-items:center;gap:10px;padding:10px;border-radius:6px;cursor:pointer;font-size:15px}
 .msel .opts label:hover{background:var(--surface-2)}
+.msel .opts .sav{width:26px;height:26px;border-radius:50%;color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.msel>button:disabled{opacity:.6;cursor:not-allowed}
+.msel .opts{max-height:45vh;overflow:auto}
 .msel .opts input{width:18px;height:18px;accent-color:var(--accent)}
 .sysgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-items:start}
 .sysbox{--c:#7b8a95;background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:var(--r);overflow:hidden}
@@ -257,8 +260,13 @@ dialog::backdrop{background:rgba(10,20,28,.55)}
   </div>
   <label class="field"><span>工作項目</span><textarea name="work" required placeholder="例：電纜架設、穿線"></textarea></label>
   <div class="fields">
-    <label class="field"><span>負責工班／人員</span><input type="text" name="crew" list="crewList" required placeholder="例：電氣 王小明"></label>
-    <label class="field"><span>預計人數</span><input type="number" name="heads" min="0" inputmode="numeric"></label>
+    <div class="field"><span>系統</span><div id="tSysBox"></div></div>
+    <div class="field"><span>負責人員（先選系統，可複選）</span><div class="msel" id="tStaffSel"><button type="button" id="tStaffBtn"></button><div class="opts" id="tStaffOpts" hidden></div></div></div>
+  </div>
+  <label class="field"><span>工班／補充（選填）</span><input type="text" name="crew" list="crewList" placeholder="例：外包○○工程行、夜間施工"></label>
+  <div class="fields" style="grid-template-columns:1fr 1fr">
+    <label class="field"><span>預計人數・台籍</span><input type="number" name="headsTw" min="0" inputmode="numeric" placeholder="0"></label>
+    <label class="field"><span>預計人數・外籍</span><input type="number" name="headsFw" min="0" inputmode="numeric" placeholder="0"></label>
   </div>
   <label class="field"><span>注意事項</span><input type="text" name="note" placeholder="例：需高空作業車、動火許可"></label>
   <div class="acts"><button class="btn danger" type="button" id="taskDel" hidden>刪除</button><span class="grow"></span><button class="btn" value="cancel" formnovalidate>取消</button><button class="btn primary" value="ok">儲存</button></div>
@@ -616,7 +624,7 @@ function taskCard(t){
   const st=!t.published?'<span class="chip na">草稿</span>':p>=100?'<span class="chip ok">完成</span>':r&&r.issue?'<span class="chip ng">異常</span>':todayRep?'<span class="chip ok">已回報</span>':t.date<=today()?'<span class="chip warn">未回報</span>':'<span class="chip na">待施工</span>';
   return `<button class="card" data-go="task/${t.id}">
     <div class="row"><span class="t grow">${esc(t.loc)}｜${esc(t.work.split('\n')[0])}</span>${st}</div>
-    <div class="m"><span>👷 ${esc(t.crew)}${t.heads?` · ${t.heads} 人`:''}</span>${r?`<span class="num">最近回報 ${fmtTs(r.at).slice(5,16)} ${esc(r.byName)}</span>`:''}${t.note?`<span>⚠ ${esc(t.note)}</span>`:''}</div>
+    <div class="m"><span>👷 ${esc(t.crew)}${t.heads?` · ${headsTxt(t)}`:''}</span>${r?`<span class="num">最近回報 ${fmtTs(r.at).slice(5,16)} ${esc(r.byName)}</span>`:''}${t.note?`<span>⚠ ${esc(t.note)}</span>`:''}</div>
     <div class="bar"><i style="width:${p}%"></i></div><div class="m num" style="justify-content:flex-end">${p}%</div></button>`;
 }
 function viewDay(date){
@@ -640,12 +648,12 @@ function viewDay(date){
 async function copyPrev(date){
   const prev=S.tasks.filter(t=>t.projectId===curProj&&t.date===addDay(date,-1)&&progOf(t.id)<100);
   if(!prev.length)return toast('前一天沒有未完成的派工');
-  for(const t of prev)await save('tasks',{id:uid(),projectId:curProj,date,loc:t.loc,work:t.work,crew:t.crew,heads:t.heads,note:t.note,published:false,created:Date.now(),from:t.id});
+  for(const t of prev)await save('tasks',{id:uid(),projectId:curProj,date,loc:t.loc,work:t.work,crew:t.crew,sys:t.sys,staff:t.staff,extra:t.extra,headsTw:t.headsTw,headsFw:t.headsFw,heads:t.heads,note:t.note,published:false,created:Date.now(),from:t.id});
   toast(`已複製 ${prev.length} 項（草稿）`);render();
 }
 function planText(date){
   const list=tasksOf(curProj,date).filter(t=>t.published);
-  return `【${proj(curProj).name}】${dLabel(date).replace(/（今天）|（明天）/,'')} 派工排程\n`+list.map((t,i)=>`${i+1}. ${t.loc}｜${t.work.replace(/\n/g,' ')}｜${t.crew}${t.heads?` ${t.heads}人`:''}${t.note?`（${t.note}）`:''}`).join('\n')+`\n\n請各工班完成後以「現場派工」APP 拍照回報進度。`;
+  return `【${proj(curProj).name}】${dLabel(date).replace(/（今天）|（明天）/,'')} 派工排程\n`+list.map((t,i)=>`${i+1}. ${t.loc}｜${t.work.replace(/\n/g,' ')}｜${t.crew}${t.heads?` ${headsTxt(t).replace(/ /g,'')}`:''}${t.note?`（${t.note}）`:''}`).join('\n')+`\n\n請各工班完成後以「現場派工」APP 拍照回報進度。`;
 }
 async function publish(date){
   const list=tasksOf(curProj,date);if(!list.length)return;
@@ -670,16 +678,36 @@ let editTask=null;
 function openTask(t,date){
   editTask=t;const f=$('#taskForm');
   $('#taskDlgT').textContent=t?'編輯派工':'新增派工';
-  f.date.value=t?t.date:date;f.loc.value=t?t.loc:'';f.work.value=t?t.work:'';f.crew.value=t?t.crew:'';f.heads.value=t&&t.heads||'';f.note.value=t?t.note||'':'';
+  f.date.value=t?t.date:date;f.loc.value=t?t.loc:'';f.work.value=t?t.work:'';f.headsTw.value=t?(t.headsTw!=null?(t.headsTw||''):(t.heads||'')):'';f.headsFw.value=t&&t.headsFw||'';f.note.value=t?t.note||'':'';
   const hasRep=t&&reportsOf(t.id).length;$('#taskDel').hidden=!t||hasRep;
-  const crews=[...new Set([...S.tasks.map(x=>x.crew),...S.members.map(x=>[x.crew,x.name].filter(Boolean).join(' '))].filter(Boolean))];
+  const crews=[...new Set([...S.tasks.map(x=>x.extra),...S.members.map(x=>[x.crew,x.name].filter(Boolean).join(' '))].filter(Boolean))];
   $('#crewList').innerHTML=crews.map(c=>`<option value="${esc(c)}">`).join('');
+  tSys=t?t.sys||'':'';tStaff=t?[...(t.staff||[])]:[];f.crew.value=t?(t.sys?t.extra||'':t.crew||''):'';
+  drawTaskSys();$('#tStaffOpts').hidden=true;
   $('#taskDlg').showModal();
 }
+let tSys='',tStaff=[];
+const staffInSys=g=>staffOf().filter(x=>g==='其他'?!(x.systems||[]).length:(x.systems||[]).includes(g));
+function drawTaskSys(){
+  $('#tSysBox').innerHTML=csel('tSys',tSys,[{v:'',t:'請選擇系統',c:'#7b8a95',ic:ALL_IC,n:''},...[...SYSTEMS,'其他'].map(g=>({v:g,t:g,c:SYS_C[g]||OTHER_TILE,ic:SYS_IC[g]||MORE_IC,n:staffInSys(g).length+' 人'}))],
+    v=>{if(v!==tSys){tSys=v;const ok=new Set(staffInSys(v).map(x=>x.id));tStaff=tStaff.filter(id=>ok.has(id))}drawTaskSys();if(v)$('#tStaffOpts').hidden=false});
+  drawTaskStaff()}
+function drawTaskStaff(){const b=$('#tStaffBtn'),names=tStaff.map(id=>S.staff.find(x=>x.id===id)).filter(Boolean);
+  b.disabled=!tSys;b.textContent=!tSys?'請先選擇系統':names.length?names.map(x=>(x.title?x.title+' ':'')+x.name).join('、'):'請選擇人員';b.classList.toggle('ph',!names.length);
+  const l=tSys?staffInSys(tSys):[],c=SYS_C[tSys]||OTHER_TILE;
+  $('#tStaffOpts').innerHTML=l.length?l.map(x=>`<label><input type="checkbox" value="${x.id}" ${tStaff.includes(x.id)?'checked':''}><span class="sav" style="background:${c}">${esc((x.name||'?').slice(0,1))}</span><b style="font-weight:600">${esc(x.name)}</b>${x.title?`<span class="muted">${esc(x.title)}</span>`:''}</label>`).join('')
+    :`<div class="muted" style="padding:10px">此系統尚無工程人員，可到「工程人員」新增，或在「工班／補充」填寫</div>`}
+$('#tStaffBtn').onclick=()=>{if(!tSys)return;const o=$('#tStaffOpts');o.hidden=!o.hidden};
+$('#tStaffOpts').addEventListener('change',e=>{const v=e.target.value;tStaff=e.target.checked?[...tStaff,v]:tStaff.filter(x=>x!==v);drawTaskStaff();$('#tStaffOpts').hidden=false});
 $('#taskForm').addEventListener('submit',async e=>{
   if(!e.submitter||e.submitter.value!=='ok')return;const f=$('#taskForm');
+  const extra=f.crew.value.trim();
+  if(!tSys){e.preventDefault();toast('請選擇系統');return}
+  if(!tStaff.length&&!extra){e.preventDefault();toast('請選擇負責人員，或填寫工班／補充');return}
+  const names=tStaff.map(id=>S.staff.find(x=>x.id===id)).filter(Boolean).map(x=>x.name).join('、');
+  const tw=+f.headsTw.value||0,fw=+f.headsFw.value||0;
   const t=editTask||{id:uid(),projectId:curProj,published:false,created:Date.now()};
-  Object.assign(t,{date:f.date.value,loc:f.loc.value.trim(),work:f.work.value.trim(),crew:f.crew.value.trim(),heads:+f.heads.value||0,note:f.note.value.trim()});
+  Object.assign(t,{date:f.date.value,loc:f.loc.value.trim(),work:f.work.value.trim(),crew:[tSys,names,extra].filter(Boolean).join(' '),sys:tSys,staff:[...tStaff],extra,headsTw:tw,headsFw:fw,heads:tw+fw,note:f.note.value.trim()});
   await save('tasks',t);toast(t.published?'已儲存（記得按「再次通知」）':'已儲存為草稿');
   if(location.hash==='#day/'+t.date||location.hash==='#task/'+t.id)render();else go('day/'+t.date);
 });
@@ -694,7 +722,7 @@ function viewTask(id){
   $('#app').innerHTML=`
     <section class="panel">
       <div class="row"><b class="grow" style="font-size:17px">${esc(t.work)}</b>${t.published?'':'<span class="chip na">草稿</span>'}</div>
-      <div class="muted" style="margin-top:6px">📍 ${esc(t.loc)}　👷 ${esc(t.crew)}${t.heads?` · 預計 ${t.heads} 人`:''}</div>
+      <div class="muted" style="margin-top:6px">📍 ${esc(t.loc)}　👷 ${esc(t.crew)}${t.heads?` · 預計 ${headsTxt(t)}`:''}</div>
       ${t.note?`<div class="muted">⚠ ${esc(t.note)}</div>`:''}
       <div class="bar"><i style="width:${p}%"></i></div><div class="muted num" style="text-align:right">目前進度 ${p}%</div>
       ${isAdmin()?`<button class="btn small" id="editTask">編輯派工</button>`:''}
@@ -849,9 +877,11 @@ const ALL_IC='<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3
 const BADGE_IC='<circle cx="12" cy="8" r="4"/><path d="M8.5 11.5L7 21l5-3 5 3-1.5-9.5"/>';
 const TITLE_C=['#d9661f','#e3a22c','#2fa36b','#22aecb','#5f8de8','#9b7be6','#c2569b','#ec6b62','#6b8a9c','#a0782c'];
 /* 自訂下拉選單（可顯示顏色與圖示） */
-function csel(id,val,opts){const cur=opts.find(o=>o.v===val)||opts[0];
+const CSEL_CB={};
+function csel(id,val,opts,cb){if(cb)CSEL_CB[id]=cb;const cur=opts.find(o=>o.v===val)||opts[0];
   const item=o=>`<span class="ci" style="--c:${o.c}"><svg viewBox="0 0 24 24">${o.ic}</svg></span><span class="ct">${esc(o.t)}</span><span class="cn num">${o.n}</span>`;
   return `<div class="csel" id="${id}"><button type="button" class="cbtn" aria-haspopup="listbox" aria-expanded="false" style="--c:${cur.c}">${item(cur)}</button><div class="clist" role="listbox" hidden>${opts.map(o=>`<button type="button" role="option" data-csel="${id}" data-v="${esc(o.v)}" class="${o.v===val?'on':''}">${item(o)}</button>`).join('')}</div></div>`}
+const headsTxt=t=>t.headsTw!=null||t.headsFw!=null?[t.headsTw?`台籍 ${t.headsTw}`:'',t.headsFw?`外籍 ${t.headsFw}`:''].filter(Boolean).join('・')+' 人':t.heads?`${t.heads} 人`:'';
 const tRank=t=>{const i=TITLES.indexOf(t);return i<0?99:i};
 const staffOf=()=>S.staff.filter(x=>!x.proj||x.proj===curProj).sort((a,b)=>tRank(a.title)-tRank(b.title)||(a.name||'').localeCompare(b.name||'','zh-Hant'));
 function viewStaff(){
@@ -865,8 +895,8 @@ function viewStaff(){
     if(!l.length&&!staffSys)return '';return box(g,l,SYS_C[g],SYS_IC[g])}).join('');
   $('#app').innerHTML=`${Cloud.on&&Cloud.staffDenied?'<div class="notice">⚠ 雲端規則尚未開放「工程人員」，請管理者把最新的 firestore.rules 貼到 Firebase，名單才會同步給所有人</div>':''}
     <section class="row" style="gap:10px">
-      <div class="field grow" style="min-width:140px"><span>系統</span>${csel('fSys',staffSys,[{v:'',t:'全部系統',c:'#7b8a95',ic:ALL_IC,n:everyone.length},...[...SYSTEMS,'其他'].map(g=>({v:g,t:g,c:SYS_C[g]||OTHER_TILE,ic:SYS_IC[g]||MORE_IC,n:g==='其他'?everyone.filter(x=>!(x.systems||[]).length).length:everyone.filter(x=>(x.systems||[]).includes(g)).length}))])}</div>
-      <div class="field grow" style="min-width:140px"><span>職位</span>${csel('fTitle',staffTitle,[{v:'',t:'全部職位',c:'#7b8a95',ic:ALL_IC,n:everyone.length},...[...TITLES,'（未填）'].map((t,k)=>({v:t,t,c:TITLE_C[k]||'#7b8a95',ic:t==='（未填）'?MORE_IC:BADGE_IC,n:everyone.filter(x=>t==='（未填）'?!x.title:x.title===t).length})).filter(o=>o.n)])}</div>
+      <div class="field grow" style="min-width:140px"><span>系統</span>${csel('fSys',staffSys,[{v:'',t:'全部系統',c:'#7b8a95',ic:ALL_IC,n:everyone.length},...[...SYSTEMS,'其他'].map(g=>({v:g,t:g,c:SYS_C[g]||OTHER_TILE,ic:SYS_IC[g]||MORE_IC,n:g==='其他'?everyone.filter(x=>!(x.systems||[]).length).length:everyone.filter(x=>(x.systems||[]).includes(g)).length}))],v=>{staffSys=v;LS.set('staffSys',v);render()})}</div>
+      <div class="field grow" style="min-width:140px"><span>職位</span>${csel('fTitle',staffTitle,[{v:'',t:'全部職位',c:'#7b8a95',ic:ALL_IC,n:everyone.length},...[...TITLES,'（未填）'].map((t,k)=>({v:t,t,c:TITLE_C[k]||'#7b8a95',ic:t==='（未填）'?MORE_IC:BADGE_IC,n:everyone.filter(x=>t==='（未填）'?!x.title:x.title===t).length})).filter(o=>o.n)],v=>{staffTitle=v;LS.set('staffTitle',v);render()})}</div>
     </section>
     <section><div class="lhead"><p class="label">人員名單（${all.filter(x=>!staffSys||(staffSys==='其他'?!(x.systems||[]).length:(x.systems||[]).includes(staffSys))).length}）</p>${staffSys||staffTitle?'<button class="btn small" id="fClear">✕ 清除篩選</button>':''}</div>${boxes?`<div class="sysgrid">${boxes}</div>`:`<div class="empty">${everyone.length?'沒有符合篩選條件的人員':`還沒有工程人員。${isAdmin()?'按下方「新增人員」開始建立。':''}`}</div>`}</section>`;
   if($('#fClear'))$('#fClear').onclick=()=>{staffSys=staffTitle='';LS.set('staffSys','');LS.set('staffTitle','');render()};
@@ -880,6 +910,7 @@ $('#sysBtn').onclick=()=>{const o=$('#sysOpts');o.hidden=!o.hidden;$('#sysBtn').
 $('#sysOpts').addEventListener('change',e=>{const v=e.target.value;staffPick=e.target.checked?[...staffPick,v]:staffPick.filter(x=>x!==v);staffPick.sort((a,b)=>SYSTEMS.indexOf(a)-SYSTEMS.indexOf(b));
   const b=$('#sysBtn');b.textContent=staffPick.length?staffPick.join('、'):'請選擇（可複選）';b.classList.toggle('ph',!staffPick.length)});
 $('#staffDlg').addEventListener('click',e=>{if(!e.target.closest('#sysSel'))$('#sysOpts').hidden=true});
+$('#taskDlg').addEventListener('click',e=>{if(!e.target.closest('#tStaffSel'))$('#tStaffOpts').hidden=true});
 function openStaff(x){if(!isAdmin())return;editStaff=x;const f=$('#staffForm');$('#staffDlgT').textContent=x?'編輯工程人員':'新增工程人員';
   f.title.innerHTML='<option value="">（未填）</option>'+TITLES.map(t=>`<option>${t}</option>`).join('');
   f.proj.innerHTML='<option value="">全部標案</option>'+projects().map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
@@ -994,7 +1025,7 @@ document.addEventListener('click',async e=>{
   const g=e.target.closest('[data-go]');if(g&&!e.target.closest('dialog')){go(g.dataset.go);return}
   const tb=e.target.closest('[data-tab]');if(tb){if(location.hash.slice(1)===tb.dataset.tab)render();else go(tb.dataset.tab);return}
   if(e.target.closest('[data-tel]'))return;
-  const co=e.target.closest('[data-csel]');if(co){const v=co.dataset.v;if(co.dataset.csel==='fSys'){staffSys=v;LS.set('staffSys',v)}else{staffTitle=v;LS.set('staffTitle',v)}render();return}
+  const co=e.target.closest('[data-csel]');if(co){const f=CSEL_CB[co.dataset.csel];co.closest('.clist').hidden=true;if(f)f(co.dataset.v);return}
   const cb=e.target.closest('.csel .cbtn');document.querySelectorAll('.csel .clist').forEach(l=>{if(!cb||l.parentNode!==cb.parentNode){l.hidden=true;l.previousElementSibling.setAttribute('aria-expanded','false')}});
   if(cb){const l=cb.nextElementSibling;l.hidden=!l.hidden;cb.setAttribute('aria-expanded',String(!l.hidden));return}
   const sy=e.target.closest('[data-sys]');if(sy){staffSys=sy.dataset.sys;LS.set('staffSys',staffSys);render();return}
@@ -1033,6 +1064,7 @@ $('#bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
   let n=0;const ts=x=>x.updated||x.at||x.created||0;
   for(const c of COLS)for(const v of d[c]||[]){const cur=S[c].find(x=>x.id===v.id);if(cur&&ts(cur)>=ts(v))continue;
     if(APPEND_ONLY.has(c)||!Cloud.on){const i=S[c].findIndex(x=>x.id===v.id);if(i>=0)S[c][i]=v;else S[c].push(v);await IDB.put(c,v)}else await save(c,v);n++}
+  for(const [c,ids] of Object.entries(d.remove||{}))if(COLS.includes(c)&&!APPEND_ONLY.has(c))for(const id of ids)if(S[c].some(x=>x.id===id)){await removeDoc(c,id);n++}
   for(const ph of d.photos||[])if(ph&&ph.id&&!(await IDB.get('photos',ph.id))){await IDB.put('photos',ph);photoCache.set(ph.id,ph.data)}
   toast(`已匯入 ${n} 筆`);render()};
 showBkTime();
