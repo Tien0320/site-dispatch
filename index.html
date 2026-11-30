@@ -111,7 +111,7 @@ textarea{min-height:72px;resize:vertical}
 .msum .ok b{color:var(--ok)}.msum .ng b{color:var(--warn)}
 .syssum{display:flex;flex-wrap:wrap;gap:6px}
 .syssum span{font-size:13px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 10px;display:inline-flex;align-items:center;gap:5px}
-.syssum i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.syssum i{font-style:normal;width:18px;height:18px;border-radius:5px;background:var(--c);color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
 .cal{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px;overflow:hidden}
 .cw,.cg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .cw span{text-align:center;font-size:12px;color:var(--ink-2);font-weight:700;padding:2px 0 6px}
@@ -121,7 +121,7 @@ textarea{min-height:72px;resize:vertical}
 .cd .dn{font-size:13px;font-weight:700;align-self:flex-start;line-height:1.1}
 .cd.we .dn{color:var(--ng)}
 .cd .cnt{font-size:17px;font-weight:700;line-height:1.1}.cd .cnt small{font-size:10px;font-weight:400;margin-left:1px}
-.cd .dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}.cd .dots i{width:7px;height:7px;border-radius:50%}
+.cd .sysl{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;margin-top:1px}.cd .sysl i{font-style:normal;background:var(--c);color:#fff;font-size:10px;font-weight:700;line-height:1;border-radius:4px;padding:2px 3px;white-space:nowrap}.cd .sysl b{font-size:9px;margin-left:1px}
 .cd .pg{font-size:10px;color:var(--ink-2)}
 .cd.ok{border-top-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--surface))}
 .cd.now{border-top-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
@@ -665,6 +665,7 @@ function taskCard(t){
     <div class="bar"><i style="width:${p}%"></i></div><div class="m num" style="justify-content:flex-end">${p}%</div></button>`;
 }
 /* ----- 總排程表（月曆） ----- */
+const SYS_AB={'電氣':'電','空調':'空','給排水':'水','弱電':'弱','消防':'消','其他':'他'};
 const monthTasks=(pid,ym)=>S.tasks.filter(t=>t.projectId===pid&&String(t.date||'').startsWith(ym)&&(t.published||isAdmin()));
 const addMonth=(ym,n)=>{const d=new Date(+ym.slice(0,4),+ym.slice(5,7)-1+n,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
 let calSel=null;
@@ -683,10 +684,10 @@ function viewCal(ym){
   const first=new Date(+ym.slice(0,4),+ym.slice(5,7)-1,1),days=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
   const cells=[];for(let i=0;i<first.getDay();i++)cells.push('<div class="cd empty"></div>');
   for(let d=1;d<=days;d++){const ds=`${ym}-${pad(d)}`,l=by[ds]||[],st=dayState(l,ds);
-    const sys=[...new Set(l.map(t=>t.sys||'其他'))];
-    const dots=sys.slice(0,4).map(g=>`<i style="background:${SYS_C[g]||OTHER_TILE}"></i>`).join('');
+    const sc={};for(const t of l){const g=t.sys||'其他';sc[g]=(sc[g]||0)+1}
+    const dots=[...SYSTEMS,'其他'].filter(g=>sc[g]).map(g=>`<i style="--c:${SYS_C[g]||OTHER_TILE}">${SYS_AB[g]}${sc[g]>1?`<b>${sc[g]}</b>`:''}</i>`).join('');
     const done=l.filter(t=>progOf(t.id)>=100).length;
-    cells.push(`<button class="cd ${st} ${ds===today()?'today':''} ${ds===calSel?'sel':''} ${[0,6].includes(new Date(ds+'T00:00:00').getDay())?'we':''}" data-cal="${ds}"><span class="dn">${d}</span>${l.length?`<span class="cnt num">${l.length}<small>項</small></span><span class="dots">${dots}</span>${done&&done<l.length?`<span class="pg num">${done}/${l.length}</span>`:''}`:''}</button>`)}
+    cells.push(`<button class="cd ${st} ${ds===today()?'today':''} ${ds===calSel?'sel':''} ${[0,6].includes(new Date(ds+'T00:00:00').getDay())?'we':''}" data-cal="${ds}"><span class="dn">${d}</span>${l.length?`<span class="cnt num">${l.length}<small>項</small></span><span class="sysl">${dots}</span>${done&&done<l.length?`<span class="pg num">${done}/${l.length}</span>`:''}`:''}</button>`)}
   const done=all.filter(t=>progOf(t.id)>=100).length,undone=all.length-done,late=all.filter(t=>t.date<today()&&progOf(t.id)<100).length;
   const workDays=Object.keys(by).length,sel=by[calSel]||[];
   const sysCount=[...SYSTEMS,'其他'].map(g=>[g,all.filter(t=>(t.sys||'其他')===g).length]).filter(x=>x[1]);
@@ -694,13 +695,13 @@ function viewCal(ym){
   $('#app').innerHTML=`
     <div class="datebar"><button class="btn" data-go="cal/${addMonth(ym,-1)}">‹ 上個月</button><input type="month" id="monPick" value="${ym}"><button class="btn" data-go="cal/${addMonth(ym,1)}">下個月 ›</button></div>
     <div class="msum"><div><b class="num">${all.length}</b><span>本月派工</span></div><div><b class="num">${workDays}</b><span>施工天數</span></div><div class="ok"><b class="num">${done}</b><span>已完成</span></div><div class="ng"><b class="num">${undone}</b><span>未完成</span>${late?`<em>逾期 ${late}</em>`:''}</div></div>
-    ${sysCount.length?`<div class="syssum">${sysCount.map(([g,n])=>`<span style="--c:${SYS_C[g]||OTHER_TILE}"><i></i>${g} <b class="num">${n}</b></span>`).join('')}</div>`:''}
+    ${sysCount.length?`<div class="syssum">${sysCount.map(([g,n])=>`<span style="--c:${SYS_C[g]||OTHER_TILE}"><i>${SYS_AB[g]}</i>${g} <b class="num">${n}</b></span>`).join('')}</div>`:''}
     <div class="cal"><div class="cw">${['日','一','二','三','四','五','六'].map(w=>`<span>${w}</span>`).join('')}</div><div class="cg">${cells.join('')}</div></div>
     <div class="clegend"><span class="ok">全部完成</span><span class="now">今日施工</span><span class="plan">已排定</span><span class="ng">逾期未完成</span>${isAdmin()?'<span class="draft">草稿</span>':''}</div>
-    <section><div class="lhead"><p class="label">${dLabel(calSel)}（${sel.length} 項）</p><button class="btn small" data-go="day/${calSel}">${isAdmin()?'排程／新增 ›':'查看 ›'}</button></div>
-      <div class="list">${sel.length?sel.sort((a,b)=>(a.loc||'').localeCompare(b.loc||'','zh-Hant')).map(taskCard).join(''):`<div class="empty">這天沒有派工${isAdmin()?'，按「排程／新增」開始排程':''}</div>`}</div></section>`;
+    <section><div class="lhead"><p class="label">${dLabel(calSel)}（${sel.length} 項）</p><span class="row" style="gap:6px">${isAdmin()?`<button class="btn small primary" data-addon="${calSel}">＋ 新增派工</button>`:''}<button class="btn small" data-go="day/${calSel}">${isAdmin()?'發布／當日 ›':'查看 ›'}</button></span></div>
+      <div class="list">${sel.length?sel.sort((a,b)=>(a.loc||'').localeCompare(b.loc||'','zh-Hant')).map(taskCard).join(''):`<div class="empty">這天沒有派工${isAdmin()?'，按「＋ 新增派工」開始排程':''}</div>`}</div></section>`;
   $('#monPick').onchange=e=>e.target.value&&go('cal/'+e.target.value);
-  setBar(isAdmin()?`<span class="grow">點日期查看當天派工</span><button class="btn primary" data-go="day/${calSel}">＋ 排程 ${+calSel.slice(5,7)}/${+calSel.slice(8)}</button>`:'');
+  setBar(isAdmin()?`<span class="grow">點日期選取，再點一次直接新增</span><button class="btn primary" data-addon="${calSel}">＋ 新增派工 ${+calSel.slice(5,7)}/${+calSel.slice(8)}</button>`:'');
 }
 function viewDay(date){
   const adm=isAdmin(),list=tasksOf(curProj,date),drafts=list.filter(t=>!t.published);
@@ -784,7 +785,8 @@ $('#taskForm').addEventListener('submit',async e=>{
   const t=editTask||{id:uid(),projectId:curProj,published:false,created:Date.now()};
   Object.assign(t,{date:f.date.value,loc:[f.floor.value==='其他'?'':f.floor.value,f.area.value.trim()].filter(Boolean).join(' ')||'其他',work:f.work.value.trim(),crew:[tSys,names,extra].filter(Boolean).join(' '),sys:tSys,staff:[...tStaff],extra,headsTw:tw,headsFw:fw,heads:tw+fw,note:f.note.value.trim()});
   await save('tasks',t);toast(t.published?'已儲存（記得按「再次通知」）':'已儲存為草稿');
-  if(location.hash==='#day/'+t.date||location.hash==='#task/'+t.id)render();else go('day/'+t.date);
+  if(location.hash.startsWith('#cal/')){calSel=t.date;if(location.hash==='#cal/'+t.date.slice(0,7))render();else go('cal/'+t.date.slice(0,7))}
+  else if(location.hash==='#day/'+t.date||location.hash==='#task/'+t.id)render();else go('day/'+t.date);
 });
 $('#taskDel').onclick=async()=>{if(!editTask||!confirm('刪除這項派工？'))return;const d=editTask.date;$('#taskDlg').close('cancel');await removeDoc('tasks',editTask.id);toast('已刪除');go('day/'+d)};
 
@@ -1103,7 +1105,8 @@ document.addEventListener('click',async e=>{
   const co=e.target.closest('[data-csel]');if(co){const f=CSEL_CB[co.dataset.csel];co.closest('.clist').hidden=true;if(f)f(co.dataset.v);return}
   const cb=e.target.closest('.csel .cbtn');document.querySelectorAll('.csel .clist').forEach(l=>{if(!cb||l.parentNode!==cb.parentNode){l.hidden=true;l.previousElementSibling.setAttribute('aria-expanded','false')}});
   if(cb){const l=cb.nextElementSibling;l.hidden=!l.hidden;cb.setAttribute('aria-expanded',String(!l.hidden));return}
-  const cl=e.target.closest('[data-cal]');if(cl){calSel=cl.dataset.cal;render();return}
+  const ao=e.target.closest('[data-addon]');if(ao){openTask(null,ao.dataset.addon);return}
+  const cl=e.target.closest('[data-cal]');if(cl){if(calSel===cl.dataset.cal&&isAdmin()){openTask(null,calSel);return}calSel=cl.dataset.cal;render();return}
   const sy=e.target.closest('[data-sys]');if(sy){staffSys=sy.dataset.sys;LS.set('staffSys',staffSys);render();return}
   const sf=e.target.closest('[data-staff]');if(sf){openStaff(S.staff.find(x=>x.id===sf.dataset.staff));return}
   const c=e.target.closest('[data-cat]');if(c){curCat=c.dataset.cat;LS.set('curCat',curCat);render();return}
