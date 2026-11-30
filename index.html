@@ -31,8 +31,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--brand)}
 .topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--brand);color:var(--brand-ink);padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}
 .topbar-in{max-width:880px;margin:0 auto;display:flex;align-items:center;gap:10px;min-height:40px}
-.topbar h1{font-size:17px;margin:0;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.topbar .sub{display:block;font-size:12px;font-weight:400;opacity:.75}
+.topbar h1{font-size:20px;margin:0;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .sub{display:block;font-size:13px;font-weight:400;opacity:.75;overflow:hidden;text-overflow:ellipsis}
 .iconbtn{background:rgba(255,255,255,.12);border:0;color:inherit;border-radius:8px;min-width:40px;height:40px;padding:0 12px;cursor:pointer;font-size:14px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .iconbtn:hover{background:rgba(255,255,255,.2)}
 .cloudchip .dot{width:9px;height:9px;border-radius:50%;background:#9aa6ae;flex:none}
@@ -74,6 +74,29 @@ textarea{min-height:72px;resize:vertical}
 .pbtn.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
 .pbtn.on span{color:var(--brand-ink);opacity:.8}
 @media (max-width:520px){.pbtn{padding:12px}.pbtn b{font-size:15px}}
+/* 首頁（比照查驗 APP） */
+.lhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
+.lhead .label{margin:0}
+.ppanel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:14px}
+.ppanel .pswitch{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ppanel .pbtn{min-height:120px}
+.pinfo{display:flex;flex-direction:column;gap:6px;font-size:14px}
+.pinfo .cur{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pinfo dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}
+.pinfo dt{color:var(--ink-2)}.pinfo dd{margin:0}
+.cseg{display:grid;grid-template-columns:repeat(2,1fr);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.cseg button{border:0;background:transparent;padding:16px 10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px;min-height:96px}
+.cseg button .em{font-size:38px;line-height:1}
+.cseg button b{font-size:20px;display:block}
+.cseg button small{font-size:13px;color:var(--ink-2);display:block;text-align:center}
+.cseg button.on{background:var(--brand);color:var(--brand-ink)}
+.cseg button.on small{color:var(--brand-ink);opacity:.8}
+.bigs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.big{border:2px solid var(--line);background:var(--surface-2);border-radius:var(--r);padding:20px 12px;min-height:150px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;color:inherit}
+.big b{font-size:28px;line-height:1.2}
+.big span{font-size:14px;color:var(--ink-2)}
+.big:hover{border-color:var(--ink-2)}
+@media (max-width:520px){.cseg button{gap:8px;padding:14px 6px}.cseg button .em{font-size:32px}.cseg button b{font-size:18px}.big b{font-size:24px}.ppanel{padding:12px}}
 /* 功能分頁 */
 .mseg{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--surface)}
 .mseg button{border:0;background:transparent;padding:16px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:96px}
@@ -447,12 +470,18 @@ let rTimer=null;
 function onData(c){if(c==='notices')checkNotices();clearTimeout(rTimer);rTimer=setTimeout(()=>{if(!location.hash.startsWith('#report/'))render()},150)}
 
 function projSwitch(){
-  return `<section><p class="label">標案</p><div class="pswitch">${projects().map(p=>{
+  const cp=proj(curProj),td=tasksOf(curProj,today()).filter(t=>t.published),tm=tasksOf(curProj,tomorrow());
+  return `<section><div class="lhead"><p class="label">標案</p></div><div class="ppanel"><div class="pswitch">${projects().map(p=>{
     const n=S.tasks.filter(t=>t.projectId===p.id&&t.date===today()&&t.published).length;
-    return `<button class="pbtn ${p.id===curProj?'on':''}" data-proj="${p.id}">${PROJ_ICON[p.id]||'<span class="pemoji">🏗️</span>'}<span><b>${esc(p.name)}</b><span class="num">今日 ${n} 項派工</span></span></button>`}).join('')}</div></section>`;
+    return `<button class="pbtn ${p.id===curProj?'on':''}" data-proj="${p.id}">${PROJ_ICON[p.id]||'<span class="pemoji">🏗️</span>'}<span><b>${esc(p.name)}</b><span class="num">今日 ${n} 項派工</span></span></button>`}).join('')}</div>
+    <div class="pinfo"><div class="cur"><span class="muted" style="font-size:14px">目前標案：</span><b>${esc(cp.name)}</b></div>
+    <dl><dt>今日派工</dt><dd class="num">${td.length} 項 · 完成 ${td.filter(t=>progOf(t.id)>=100).length}</dd>
+    <dt>明日排程</dt><dd class="num">${tm.filter(t=>t.published).length} 項已發布${isAdmin()?` · ${tm.filter(t=>!t.published).length} 草稿`:''}</dd>
+    <dt>材料品項</dt><dd class="num">${matsOf(curProj).length} 項 · 進場 ${delivsOf(curProj).length} 筆</dd></dl></div></div></section>`;
 }
+let curCat=LS.get('curCat')||'task';
 function viewHome(){
-  setTop('現場派工',proj(curProj).name,false);setBar('');
+  setTop('現場派工','標案 / 功能類別',false);setBar('');
   const td=tasksOf(curProj,today()).filter(t=>t.published),tm=tasksOf(curProj,tomorrow());
   const tmPub=tm.filter(t=>t.published).length,tmDraft=tm.length-tmPub,mats=matsOf(curProj);
   const notiAsk='Notification' in window&&Notification.permission==='default';
@@ -462,12 +491,23 @@ function viewHome(){
     ${notiAsk?`<button class="notice" id="askNoti">🔔 開啟通知，排程發布時立即收到提醒 ›</button>`:''}
     ${tn?`<button class="notice info" data-go="day/${tomorrow()}">📣 明日排程已發布（${fmtTs(tn.at).slice(5,16)}）· ${tmPub} 項 ›</button>`:''}
     ${projSwitch()}
-    <section><p class="label">功能</p><div class="mseg">
+    <section><p class="label">功能類別</p><div class="cseg">
+      <button class="${curCat==='task'?'on':''}" data-cat="task"><span class="em">👷</span><span><b>派工排程</b><small class="num">今日 ${td.length} 項</small></span></button>
+      <button class="${curCat==='mat'?'on':''}" data-cat="mat"><span class="em">📦</span><span><b>材料進場</b><small class="num">${mats.length} 品項</small></span></button>
+    </div></section>
+    ${curCat==='mat'?`<section><p class="label">材料進場 · 作業</p><div class="bigs">
+      <label class="big" for="docIn"><b>拍出貨單</b><span>拍照自動辨識<br>品項數量累加</span></label>
+      <button class="big" data-go="mat"><b>品項清單</b><span class="num">${mats.length} 品項 · ${delivsOf(curProj).length} 筆進場</span></button>
+    </div></section>`:`<section><p class="label">派工排程 · 依日期</p><div class="bigs">
+      <button class="big" data-go="day/${today()}"><b>今日派工</b><span class="num">${dLabel(today()).replace(/（.*?）$/,'')}<br>${td.length} 項 · 完成 ${doneToday}</span></button>
+      <button class="big" data-go="day/${tomorrow()}"><b>明日排程</b><span class="num">${dLabel(tomorrow()).replace(/（.*?）$/,'')}<br>${isAdmin()?`${tmPub} 已發布 · ${tmDraft} 草稿`:`${tmPub} 項`}</span></button>
+    </div></section>`}
+    ${curCat==='task'&&td.length?`<section><p class="label">今日進度 ${noRep?`<span class="chip warn">${noRep} 項今日未回報</span>`:''}</p><div class="list">${td.map(taskCard).join('')}</div></section>`:''}
+    <section><p class="label">快捷鍵</p><div class="mseg">
       <button data-go="day/${today()}"><span class="em">👷</span><b>今日派工</b><small class="num">${td.length} 項 · 完成 ${doneToday}</small></button>
       <button data-go="day/${tomorrow()}"><span class="em">🗓️</span><b>明日排程</b><small class="num">${isAdmin()?`${tmPub} 已發布 · ${tmDraft} 草稿`:`${tmPub} 項`}</small></button>
       <button data-go="mat"><span class="em">📦</span><b>材料進場</b><small class="num">${mats.length} 品項</small></button>
     </div></section>
-    ${td.length?`<section><p class="label">今日進度 ${noRep?`<span class="chip warn">${noRep} 項今日未回報</span>`:''}</p><div class="list">${td.map(taskCard).join('')}</div></section>`:''}
     ${!Cloud.on?`<p class="muted">目前為本機模式，資料只在這台裝置。要讓所有人收到排程、一起回報，請到「設定」用 Google 帳號登入雲端。</p>`:''}`;
 }
 function taskCard(t){
@@ -794,6 +834,7 @@ $('#viewDlg').onclick=e=>{if(e.target.id==='viewDlg'||e.target.id==='viewImg')$(
 /* ----- 全域點擊 ----- */
 document.addEventListener('click',async e=>{
   const g=e.target.closest('[data-go]');if(g&&!e.target.closest('dialog')){go(g.dataset.go);return}
+  const c=e.target.closest('[data-cat]');if(c){curCat=c.dataset.cat;LS.set('curCat',curCat);render();return}
   const p=e.target.closest('[data-proj]');if(p){curProj=p.dataset.proj;LS.set('curProj',curProj);render();return}
   const v=e.target.closest('[data-view]');if(v){const d=await getPhoto(v.dataset.view);if(d)viewSrc(d);return}
   const vs=e.target.closest('[data-viewsrc]');if(vs&&draft){viewSrc(draft.photos[+vs.dataset.viewsrc].data);return}
