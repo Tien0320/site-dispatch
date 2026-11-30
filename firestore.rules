@@ -1,24 +1,16 @@
 rules_version = '2';
-// 「現場施工查驗」與「現場派工」共用同一個 Firebase 專案。
-// 已填好名單，整份取代 Firebase 原本的規則後按「發布」。
+// 「現場派工」專用 Firebase 專案的規則（與查驗 APP 分開，互不影響）。
+// 貼到派工專案的 Firestore →「規則」，整份取代後按「發布」。
 service cloud.firestore {
   match /databases/{database}/documents {
     function signed() { return request.auth != null; }
     function email() { return request.auth.token.email.lower(); }
 
-    // ===== 1. 現場施工查驗 =====
-    function inspector() {
-      return signed() && email() in ['wanz0320@gmail.com'];
-    }
-    match /projects/{id} { allow read, write: if inspector(); }
-    match /records/{id}  { allow read, write: if inspector(); }
-    match /photos/{id}   { allow read, write: if inspector(); }
-    match /meta/{id}     { allow read, write: if inspector(); }
-
-    // ===== 2. 現場派工 =====
+    // 管理者：可排程、發布、管理工程人員／材料／人員名單（可填多位，權限相同）
     function admin() {
       return signed() && email() in ['ckoop8888@gmail.com', 'wanz0320@gmail.com'];
     }
+    // 現場人員：由管理者在 APP「設定 → 人員名單」加入
     function member() {
       return admin() || (signed() && exists(/databases/$(database)/documents/dp_members/$(email())));
     }
